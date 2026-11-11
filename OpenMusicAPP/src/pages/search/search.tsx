@@ -1,9 +1,18 @@
 import { useEffect, useMemo, useState } from "react"
 import { Clock, Music2, Play, Search as SearchIcon, X } from "lucide-react"
 import { Input } from "@/components/ui/input"
-import type { Music } from "./MusicCarousel"
 
 /* ------------------------------ Tipos e dados ----------------------------- */
+
+// CORREÇÃO: `Music` não estava definido/importado, o que quebrava o TypeScript.
+// Se você já tem esse tipo em outro arquivo, apague esta interface e importe-o,
+// ex.: import type { Music } from "@/types/music"
+export interface Music {
+    id: number
+    title: string
+    artist: string
+    cover: string
+}
 
 interface Track extends Music {
     genre: string
@@ -39,6 +48,12 @@ const ALL_TRACKS: Track[] = Array.from({ length: 48 }, (_, i) => ({
 const STORAGE_KEY = "openmusic:recent-searches"
 const MAX_RECENT = 8
 
+const TABS: { id: Tab; label: string }[] = [
+    { id: "all", label: "Tudo" },
+    { id: "tracks", label: "Músicas" },
+    { id: "artists", label: "Artistas" },
+]
+
 /* -------------------------------- Utilitários ----------------------------- */
 
 // Ignora acentos e maiúsculas: "eletronica" encontra "Eletrônica"
@@ -70,7 +85,7 @@ function saveRecent(list: string[]): void {
     }
 }
 
-function useDebounce<T>(value: T, delay = 250): T {
+function useDebounce<T>(value: T, delay = 2000): T {
     const [debounced, setDebounced] = useState<T>(value)
 
     useEffect(() => {
@@ -91,9 +106,18 @@ interface SearchProps {
 function Search({ items = ALL_TRACKS, onPlay }: SearchProps) {
     const [query, setQuery] = useState<string>("")
     const [tab, setTab] = useState<Tab>("all")
-    const [recent, setRecent] = useState<string[]>(loadRecent)
+    // CORREÇÃO: começa vazio e carrega no efeito, evitando erro de hidratação
+    // (SSR/Next) e acesso ao localStorage durante a renderização.
+    const [recent, setRecent] = useState<string[]>([])
 
-    const debouncedQuery = useDebounce(query)
+    useEffect(() => {
+        setRecent(loadRecent())
+    }, [])
+
+    const debouncedValue = useDebounce(query)
+    // CORREÇÃO: ao limpar o campo, a tela volta ao início na hora,
+    // em vez de mostrar resultados antigos por 250 ms.
+    const debouncedQuery = query.trim() ? debouncedValue : ""
     const hasQuery = debouncedQuery.trim().length > 0
 
     /* Filtra músicas por título, artista ou gênero */
@@ -186,9 +210,11 @@ function Search({ items = ALL_TRACKS, onPlay }: SearchProps) {
             >
                 <SearchIcon className="pointer-events-none absolute left-4 top-1/2 h-5 w-5 -translate-y-1/2 text-muted-foreground" />
                 <Input
-                    autoFocus
                     value={query}
                     onChange={(e) => setQuery(e.target.value)}
+                    onKeyDown={(e) => {
+                        if (e.key === "Escape") setQuery("")
+                    }}
                     placeholder="Músicas, artistas ou gêneros"
                     aria-label="Buscar"
                     className="h-12 rounded-full bg-muted/50 pl-12 pr-12 text-base"
@@ -276,13 +302,7 @@ function Search({ items = ALL_TRACKS, onPlay }: SearchProps) {
                 <div className="space-y-6">
                     {/* Abas de filtro */}
                     <div className="flex gap-2" role="tablist">
-                        {(
-                            [
-                                { id: "all", label: "Tudo" },
-                                { id: "tracks", label: "Músicas" },
-                                { id: "artists", label: "Artistas" },
-                            ] as const
-                        ).map(({ id, label }) => (
+                        {TABS.map(({ id, label }) => (
                             <button
                                 key={id}
                                 type="button"
@@ -307,7 +327,7 @@ function Search({ items = ALL_TRACKS, onPlay }: SearchProps) {
                             <p className="text-sm">
                                 Nenhum resultado para{" "}
                                 <span className="font-semibold text-white">
-                                    "{debouncedQuery.trim()}"
+                                    “{debouncedQuery.trim()}”
                                 </span>
                             </p>
                             <p className="text-xs">
@@ -367,10 +387,7 @@ function Search({ items = ALL_TRACKS, onPlay }: SearchProps) {
                             </h3>
                             <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 xl:grid-cols-7">
                                 {trackResults.map((music) => (
-                                    <div
-                                        key={music.id}
-                                        className="group cursor-pointer space-y-2"
-                                    >
+                                    <div key={music.id} className="group space-y-2">
                                         <div className="relative aspect-square overflow-hidden rounded-lg bg-muted">
                                             <img
                                                 src={music.cover}
@@ -379,11 +396,14 @@ function Search({ items = ALL_TRACKS, onPlay }: SearchProps) {
                                                 draggable={false}
                                                 className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
                                             />
+                                            {/* CORREÇÃO: o botão só aparecia no hover, então
+                                                era inacessível no celular e pelo teclado.
+                                                Agora fica visível no mobile e no foco. */}
                                             <button
                                                 type="button"
                                                 aria-label={`Tocar ${music.title}`}
                                                 onClick={() => handlePlay(music)}
-                                                className="absolute bottom-2 right-2 flex h-10 w-10 translate-y-2 items-center justify-center rounded-full bg-primary text-primary-foreground opacity-0 shadow-lg transition-all duration-200 group-hover:translate-y-0 group-hover:opacity-100"
+                                                className="absolute bottom-2 right-2 flex h-10 w-10 items-center justify-center rounded-full bg-primary text-primary-foreground shadow-lg transition-all duration-200 focus-visible:translate-y-0 focus-visible:opacity-100 md:translate-y-2 md:opacity-0 md:group-hover:translate-y-0 md:group-hover:opacity-100"
                                             >
                                                 <Play className="h-5 w-5 fill-current" />
                                             </button>

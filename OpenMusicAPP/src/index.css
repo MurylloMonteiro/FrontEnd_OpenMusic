@@ -130,3 +130,151 @@
     }
 }
 
+[data-theme="light"] {
+    color-scheme: light;
+    --background: #f7f5f0;
+    --foreground: #27231f;
+    --card: #fffefa;
+    --card-foreground: #27231f;
+    --muted: #efece5;
+    --muted-foreground: #77716a;
+    background-color: #f7f5f0 !important;
+    color: #27231f !important;
+}
+
+[data-theme="light"] [class*="bg-[#"],
+[data-theme="light"] [class*="bg-white/[.0"],
+[data-theme="light"] [class*="bg-white/10"],
+[data-theme="light"] [class*="bg-white/[.04"],
+[data-theme="light"] [class*="bg-white/[.06"],
+[data-theme="light"] [class*="bg-white/[.07"] {
+    background-color: #fffefa !important;
+}
+
+[data-theme="light"] button[class*="bg-[#"],
+[data-theme="light"] button[class*="bg-white/"] {
+    border-color: #e8e1d7 !important;
+    box-shadow: 0 2px 8px rgb(74 55 31 / 5%);
+}
+
+[data-theme="light"] button[class*="bg-[#"]:hover,
+[data-theme="light"] button[class*="bg-white/"]:hover {
+    background-color: #fff2e5 !important;
+    border-color: #e9a676 !important;
+    box-shadow: 0 5px 14px rgb(127 69 27 / 12%);
+    transform: translateY(-1px);
+}
+
+[data-theme="light"] button[class*="bg-orange-"] {
+    border-color: #ea6b20 !important;
+    background-image: linear-gradient(135deg, #f77726, #e85b16) !important;
+    box-shadow: 0 6px 16px rgb(232 91 22 / 20%);
+}
+
+[data-theme="light"] button[class*="bg-orange-"]:hover {
+    background-image: linear-gradient(135deg, #ff8738, #ed681f) !important;
+}
+
+[data-theme="light"] [class*="text-zinc-100"],
+[data-theme="light"] [class*="text-zinc-200"],
+[data-theme="light"] [class*="text-zinc-300"] {
+    color: #27272a !important;
+}
+
+[data-theme="light"] [class*="text-zinc-400"],
+[data-theme="light"] [class*="text-zinc-500"],
+[data-theme="light"] [class*="text-zinc-600"] {
+    color: #71717a !important;
+}
+
+[data-theme="light"] [class*="text-white"] {
+    color: #27272a !important;
+}
+
+[data-theme="light"] [class*="bg-orange-"][class*="text-white"] {
+    color: #fff !important;
+}
+
+[data-theme="light"] [class*="border-white/"] {
+    border-color: #e8e1d7 !important;
+}
+
+[data-theme="light"] header,
+[data-theme="light"] nav[aria-label="Navegação principal"] {
+    background-color: rgb(255 254 250 / 94%) !important;
+    box-shadow: 0 8px 28px rgb(74 55 31 / 8%);
+}
+
+[data-theme="light"] header {
+    border-color: #e9e3d9 !important;
+    box-shadow: 0 4px 18px rgb(74 55 31 / 4%);
+}
+
+[data-theme="light"] main {
+    color: #302b26;
+}
+
+[data-theme="light"] input:not([type="range"]),
+[data-theme="light"] textarea {
+    border-color: #d8cfc3 !important;
+    background-color: #fff !important;
+    color: #27231f !important;
+    box-shadow: 0 1px 2px rgb(58 43 27 / 5%);
+}
+
+[data-theme="light"] input:not([type="range"]):focus,
+[data-theme="light"] textarea:focus {
+    border-color: #e76b24 !important;
+    outline: 3px solid rgb(231 107 36 / 16%) !important;
+    outline-offset: 1px;
+    box-shadow: 0 0 0 1px #e76b24;
+}
+
+[data-theme="light"] label:has(> svg) {
+    border: 1px solid #d8cfc3;
+    background-color: #fff !important;
+    box-shadow: 0 3px 10px rgb(58 43 27 / 7%);
+}
+
+[data-theme="light"] label:has(> svg):focus-within {
+    border-color: #e76b24 !important;
+    box-shadow: 0 0 0 3px rgb(231 107 36 / 16%), 0 5px 14px rgb(58 43 27 / 8%);
+}
+
+[data-theme="light"] label:has(> svg) > svg {
+    color: #bb4e14;
+}
+
+[data-theme="light"] input::placeholder {
+    color: #a39b91 !important;
+}
+
+[data-theme="light"] article,
+[data-theme="light"] [class*="rounded-2xl"][class*="border"] {
+    border-color: #e8e1d7;
+}
+
+[data-theme="light"] [class*="bg-gradient-to-br"][class*="border-white"] {
+    background-image: linear-gradient(135deg, #fff8ed, #f9e7d8 58%, #f5dfcc) !important;
+}
+
+[data-theme="light"] button:focus-visible {
+    outline: 3px solid rgb(231 107 36 / 36%) !important;
+    outline-offset: 2px;
+}
+
+[data-theme="light"] [class*="fixed"][class*="bottom-"] {
+    filter: drop-shadow(0 12px 22px rgb(74 55 31 / 14%));
+}
+
+[data-theme="light"] [class*="shadow-"] {
+    --tw-shadow-color: rgb(74 55 31 / 9%) !important;
+}
+
+[data-theme] button,
+[data-theme] article,
+[data-theme] input {
+    transition-property: color, background-color, border-color, box-shadow, transform;
+    transition-duration: 180ms;
+}
+

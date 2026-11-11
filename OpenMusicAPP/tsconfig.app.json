@@ -9,7 +9,6 @@
     "skipLibCheck": true,
 
     /* Alias para o shadcn/ui */
-    "baseUrl": ".",
     "paths": {
       "@/*": ["./src/*"]
     },

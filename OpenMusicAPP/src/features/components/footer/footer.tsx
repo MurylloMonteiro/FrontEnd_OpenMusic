@@ -12,7 +12,7 @@ interface NavItem {
 const items: NavItem[] = [
     { id: "home", label: "Home", icon: Home, path: "/" },
     { id: "search", label: "Buscar", icon: Search, path: "/search" },
-    { id: "library", label: "Biblioteca", icon: Library, path: "/library" },
+    { id: "library", label: "Biblioteca", icon: Library, path: "/playlist" },
     { id: "profile", label: "Perfil", icon: User, path: "/profile" },
 ]
 
@@ -24,7 +24,7 @@ function Footer() {
         <footer className="fixed bottom-0 left-0 z-50 w-full border-t border-white/10 bg-neutral-950">
             <nav className="mx-auto flex h-16 max-w-3xl items-center justify-around px-4">
                 {items.map(({ id, label, icon: Icon, path }) => {
-                    const isActive = pathname === path
+                    const isActive = pathname === path || (path === "/playlist" && pathname.startsWith("/playlist/"))
 
                     return (
                         <button
