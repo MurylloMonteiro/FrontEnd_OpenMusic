@@ -36,15 +36,18 @@ jobs:
       - name: Configure SSH
         env:
           SSH_PRIVATE_KEY: ${{ secrets.SERVER_SSH_KEY }}
+          SERVER_KNOWN_HOSTS: ${{ secrets.SERVER_KNOWN_HOSTS }}
           SERVER_HOST: ${{ secrets.SERVER_HOST }}
           SERVER_PORT: ${{ secrets.SERVER_PORT || '22' }}
         run: |
-          SSH_DIR="$RUNNER_TEMP/openmusic-ssh"
-          mkdir -p "$SSH_DIR"
-          chmod 700 "$SSH_DIR"
-          printf '%s\n' "$SSH_PRIVATE_KEY" > "$SSH_DIR/id_ed25519"
-          chmod 600 "$SSH_DIR/id_ed25519"
-          ssh-keyscan -p "$SERVER_PORT" -H "$SERVER_HOST" >> "$SSH_DIR/known_hosts"
+          test -n "$SSH_PRIVATE_KEY"
+          test -n "$SERVER_KNOWN_HOSTS"
+          mkdir -p "$RUNNER_TEMP/openmusic-ssh"
+          chmod 700 "$RUNNER_TEMP/openmusic-ssh"
+          printf '%s\n' "$SSH_PRIVATE_KEY" > "$RUNNER_TEMP/openmusic-ssh/id_ed25519"
+          chmod 600 "$RUNNER_TEMP/openmusic-ssh/id_ed25519"
+          printf '%s\n' "$SERVER_KNOWN_HOSTS" > "$RUNNER_TEMP/openmusic-ssh/known_hosts"
+          chmod 600 "$RUNNER_TEMP/openmusic-ssh/known_hosts"
 
       - name: Deploy build to server
         env:
@@ -53,10 +56,9 @@ jobs:
           SERVER_PORT: ${{ secrets.SERVER_PORT || '22' }}
           SERVER_DIR: ${{ secrets.SERVER_DIR }}
         run: |
-          SSH_DIR="$RUNNER_TEMP/openmusic-ssh"
-          SSH_COMMAND="ssh -i $SSH_DIR/id_ed25519 -p $SERVER_PORT -o UserKnownHostsFile=$SSH_DIR/known_hosts"
-          ssh -i "$SSH_DIR/id_ed25519" -p "$SERVER_PORT" \
-            -o "UserKnownHostsFile=$SSH_DIR/known_hosts" \
+          SSH_COMMAND="ssh -i $RUNNER_TEMP/openmusic-ssh/id_ed25519 -p $SERVER_PORT -o UserKnownHostsFile=$RUNNER_TEMP/openmusic-ssh/known_hosts"
+          ssh -i "$RUNNER_TEMP/openmusic-ssh/id_ed25519" -p "$SERVER_PORT" \
+            -o "UserKnownHostsFile=$RUNNER_TEMP/openmusic-ssh/known_hosts" \
             "$SERVER_USER@$SERVER_HOST" "mkdir -p '$SERVER_DIR'"
           rsync -az --delete \
             -e "$SSH_COMMAND" \
