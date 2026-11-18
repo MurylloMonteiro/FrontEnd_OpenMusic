@@ -39,11 +39,12 @@ jobs:
           SERVER_HOST: ${{ secrets.SERVER_HOST }}
           SERVER_PORT: ${{ secrets.SERVER_PORT || '22' }}
         run: |
-          mkdir -p "$HOME/.ssh"
-          chmod 700 "$HOME/.ssh"
-          printf '%s\n' "$SSH_PRIVATE_KEY" > "$HOME/.ssh/id_ed25519"
-          chmod 600 "$HOME/.ssh/id_ed25519"
-          ssh-keyscan -p "$SERVER_PORT" -H "$SERVER_HOST" >> "$HOME/.ssh/known_hosts"
+          SSH_DIR="$RUNNER_TEMP/openmusic-ssh"
+          mkdir -p "$SSH_DIR"
+          chmod 700 "$SSH_DIR"
+          printf '%s\n' "$SSH_PRIVATE_KEY" > "$SSH_DIR/id_ed25519"
+          chmod 600 "$SSH_DIR/id_ed25519"
+          ssh-keyscan -p "$SERVER_PORT" -H "$SERVER_HOST" >> "$SSH_DIR/known_hosts"
 
       - name: Deploy build to server
         env:
@@ -52,8 +53,12 @@ jobs:
           SERVER_PORT: ${{ secrets.SERVER_PORT || '22' }}
           SERVER_DIR: ${{ secrets.SERVER_DIR }}
         run: |
-          ssh -p "$SERVER_PORT" "$SERVER_USER@$SERVER_HOST" "mkdir -p '$SERVER_DIR'"
+          SSH_DIR="$RUNNER_TEMP/openmusic-ssh"
+          SSH_COMMAND="ssh -i $SSH_DIR/id_ed25519 -p $SERVER_PORT -o UserKnownHostsFile=$SSH_DIR/known_hosts"
+          ssh -i "$SSH_DIR/id_ed25519" -p "$SERVER_PORT" \
+            -o "UserKnownHostsFile=$SSH_DIR/known_hosts" \
+            "$SERVER_USER@$SERVER_HOST" "mkdir -p '$SERVER_DIR'"
           rsync -az --delete \
-            -e "ssh -p $SERVER_PORT" \
+            -e "$SSH_COMMAND" \
             OpenMusicAPP/dist/ \
             "$SERVER_USER@$SERVER_HOST:$SERVER_DIR/"
