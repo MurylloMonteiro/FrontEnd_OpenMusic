@@ -1,23 +1,22 @@
-name: Build and deploy OpenMusicAPP
+name: Build and deploy
 
 on:
   push:
-    branches:
-      - main
+    branches: [main]
   workflow_dispatch:
 
 permissions:
   contents: read
 
 concurrency:
-  group: openmusicapp-production
+  group: production-deploy
   cancel-in-progress: true
 
 jobs:
   build-and-deploy:
     runs-on: ubuntu-latest
     steps:
-      - name: Checkout repository
+      - name: Checkout
         uses: actions/checkout@v4
 
       - name: Set up Node.js
@@ -27,40 +26,36 @@ jobs:
           cache: npm
           cache-dependency-path: OpenMusicAPP/package-lock.json
 
-      - name: Install dependencies and build
+      - name: Install dependencies
         working-directory: OpenMusicAPP
-        run: |
-          npm ci
-          npm run build
+        run: npm ci
+
+      - name: Build
+        working-directory: OpenMusicAPP
+        run: npm run build
 
       - name: Configure SSH
         env:
           SSH_PRIVATE_KEY: ${{ secrets.SERVER_SSH_KEY }}
-          SERVER_KNOWN_HOSTS: ${{ secrets.SERVER_KNOWN_HOSTS }}
-          SERVER_HOST: ${{ secrets.SERVER_HOST }}
-          SERVER_PORT: ${{ secrets.SERVER_PORT || '22' }}
+          SSH_KNOWN_HOSTS: ${{ secrets.SERVER_KNOWN_HOSTS }}
         run: |
-          test -n "$SSH_PRIVATE_KEY"
-          test -n "$SERVER_KNOWN_HOSTS"
-          mkdir -p "$RUNNER_TEMP/openmusic-ssh"
-          chmod 700 "$RUNNER_TEMP/openmusic-ssh"
-          printf '%s\n' "$SSH_PRIVATE_KEY" > "$RUNNER_TEMP/openmusic-ssh/id_ed25519"
-          chmod 600 "$RUNNER_TEMP/openmusic-ssh/id_ed25519"
-          printf '%s\n' "$SERVER_KNOWN_HOSTS" > "$RUNNER_TEMP/openmusic-ssh/known_hosts"
-          chmod 600 "$RUNNER_TEMP/openmusic-ssh/known_hosts"
+          install -m 700 -d ~/.ssh
+          printf '%s\n' "$SSH_PRIVATE_KEY" > ~/.ssh/deploy_key
+          chmod 600 ~/.ssh/deploy_key
+          printf '%s\n' "$SSH_KNOWN_HOSTS" > ~/.ssh/known_hosts
+          chmod 600 ~/.ssh/known_hosts
 
-      - name: Deploy build to server
+      - name: Deploy build over SSH
         env:
           SERVER_HOST: ${{ secrets.SERVER_HOST }}
           SERVER_USER: ${{ secrets.SERVER_USER }}
-          SERVER_PORT: ${{ secrets.SERVER_PORT || '22' }}
+          SERVER_PORT: ${{ secrets.SERVER_PORT }}
           SERVER_DIR: ${{ secrets.SERVER_DIR }}
         run: |
-          SSH_COMMAND="ssh -i $RUNNER_TEMP/openmusic-ssh/id_ed25519 -p $SERVER_PORT -o UserKnownHostsFile=$RUNNER_TEMP/openmusic-ssh/known_hosts"
-          ssh -i "$RUNNER_TEMP/openmusic-ssh/id_ed25519" -p "$SERVER_PORT" \
-            -o "UserKnownHostsFile=$RUNNER_TEMP/openmusic-ssh/known_hosts" \
-            "$SERVER_USER@$SERVER_HOST" "mkdir -p '$SERVER_DIR'"
-          rsync -az --delete \
-            -e "$SSH_COMMAND" \
-            OpenMusicAPP/dist/ \
-            "$SERVER_USER@$SERVER_HOST:$SERVER_DIR/"
+          test -n "$SERVER_HOST"
+          test -n "$SERVER_USER"
+          test -n "$SERVER_DIR"
+          port="${SERVER_PORT:-22}"
+          ssh_opts="-i $HOME/.ssh/deploy_key -p $port -o IdentitiesOnly=yes"
+          ssh $ssh_opts "$SERVER_USER@$SERVER_HOST" "mkdir -p '$SERVER_DIR'"
+          rsync -az --delete -e "ssh $ssh_opts" OpenMusicAPP/dist/ "$SERVER_USER@$SERVER_HOST:$SERVER_DIR/"
