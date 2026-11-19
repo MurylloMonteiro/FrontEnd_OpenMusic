@@ -12,7 +12,6 @@ import { Input } from "@/components/ui/input"
 import type { Music } from "@/features/components/carousel/carousel"
 import type { Playlist } from "./playlists"
 
-/* ------------------------------ Dados de exemplo -------------------------- */
 
 const DEMO_PLAYLISTS: Playlist[] = [
     { id: 1, name: "Para ouvir no fim de tarde", owner: "Você", size: 14 },
@@ -34,7 +33,6 @@ const DEMO_PLAYLISTS: Playlist[] = [
     }),
 }))
 
-/* -------------------------------- Utilitários ----------------------------- */
 
 function normalize(text: string): string {
     return text
@@ -44,7 +42,6 @@ function normalize(text: string): string {
         .trim()
 }
 
-/* -------------------------------- Componente ------------------------------ */
 
 interface PlaylistsPageProps {
     playlists?: Playlist[]

@@ -23,7 +23,8 @@ npm start
 ## Deploy automático
 
 O workflow `.github/workflows/deploy.yml` compila a aplicação em `OpenMusicAPP/`
-e envia o conteúdo de `OpenMusicAPP/dist/` por SSH quando há push na branch
+e envia o conteúdo de `OpenMusicAPP/dist/` por SSH usando um runner self-hosted
+Linux x64 (necessário para acessar IPs privados, como `192.168.x.x`) quando há push na branch
 `main` (também pode ser iniciado manualmente pela aba **Actions**). Configure
 estes secrets no repositório em **Settings → Secrets and variables → Actions**:
 
