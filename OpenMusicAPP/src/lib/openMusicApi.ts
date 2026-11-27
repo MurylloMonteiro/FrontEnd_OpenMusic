@@ -42,7 +42,27 @@ export function hasHttpsStream(station: RadioStation): boolean {
     })
 }
 
+function withSecureFavicon(station: RadioStation): RadioStation {
+    if (!station.favicon) return station
+    try {
+        if (new URL(station.favicon).protocol === "https:") return station
+    } catch { /* Ignore malformed icon URLs. */ }
+    return { ...station, favicon: undefined }
+}
+
 const API_URL = (import.meta.env.VITE_OPENMUSIC_API_URL ?? "https://api.openmusic.online").replace(/\/$/, "")
+
+async function responseError(response: Response, fallback: string): Promise<Error> {
+    try {
+        const payload: unknown = await response.json()
+        if (payload && typeof payload === "object") {
+            const body = payload as Record<string, unknown>
+            if (typeof body.detail === "string" && body.detail) return new Error(body.detail)
+            if (typeof body.message === "string" && body.message) return new Error(body.message)
+        }
+    } catch { /* Use a local message when the server response has no JSON body. */ }
+    return new Error(fallback)
+}
 
 async function post<T>(path: string, body: unknown): Promise<T> {
     const accessToken = getAccessToken()
@@ -60,7 +80,7 @@ async function post<T>(path: string, body: unknown): Promise<T> {
         throw new Error("Não foi possível conectar ao serviço. Tente novamente.")
     }
     if (response.status === 401) throw new Error("Sua sessão expirou. Entre novamente.")
-    if (!response.ok) throw new Error("Não foi possível concluir a solicitação. Tente novamente.")
+    if (!response.ok) throw await responseError(response, "Não foi possível concluir a solicitação. Tente novamente.")
     try { return await response.json() as T }
     catch { throw new Error("O serviço retornou uma resposta inválida. Tente novamente.") }
 }
@@ -76,7 +96,7 @@ async function get<T>(path: string): Promise<T> {
         throw new Error("Não foi possível conectar ao serviço. Tente novamente.")
     }
     if (response.status === 401) throw new Error("Sua sessão expirou. Entre novamente.")
-    if (!response.ok) throw new Error("Não foi possível carregar os dados. Tente novamente.")
+    if (!response.ok) throw await responseError(response, "Não foi possível carregar os dados. Tente novamente.")
     try { return await response.json() as T }
     catch { throw new Error("O serviço retornou uma resposta inválida. Tente novamente.") }
 }
@@ -119,8 +139,11 @@ export async function searchMusic(query: string, quantity = 20): Promise<MusicRe
         const rawId = [item.idMusic, item.id, item.videoId, item.url].find(value => typeof value === "string" || typeof value === "number")
         const id = rawId === undefined ? "" : String(rawId)
         const title = stringField(item, ["title", "name", "musicName"], "")
-        const sourceApplication = stringField(item, ["sourceApplication", "source", "application"], "").toUpperCase()
-        if (!id || !title || !sourceApplication) return []
+        // MainAPI currently delegates search to a YouTube-only scraper, whose
+        // response has no sourceApplication field. Treat it as YouTube until
+        // the API returns an explicit provider.
+        const sourceApplication = stringField(item, ["sourceApplication", "source", "application"], "YOUTUBE").toUpperCase()
+        if (!id || !title) return []
         return [{
             id,
             title,
@@ -161,22 +184,22 @@ export async function removeMusicFromPlaylist(playlistId: number, musicId: numbe
         throw new Error("Não foi possível conectar ao serviço. Tente novamente.")
     }
     if (response.status === 401) throw new Error("Sua sessão expirou. Entre novamente.")
-    if (!response.ok) throw new Error("Não foi possível remover a música. Tente novamente.")
+    if (!response.ok) throw await responseError(response, "Não foi possível remover a música. Tente novamente.")
 }
 
 export async function getTopRadioStations(limit = 30): Promise<RadioStation[]> {
-    return (await get<RadioStation[]>(`/radio/stations/top?limit=${limit}`)).filter(hasHttpsStream)
+    return (await get<RadioStation[]>(`/radio/stations/top?limit=${limit}`)).filter(hasHttpsStream).map(withSecureFavicon)
 }
 
 export async function getBrazilRadioStations(limit = 30): Promise<RadioStation[]> {
     const params = new URLSearchParams({ countrycode: "BR", hidebroken: "true", order: "votes", reverse: "true", limit: String(limit) })
-    return (await get<RadioStation[]>(`/radio/stations?${params.toString()}`)).filter(hasHttpsStream)
+    return (await get<RadioStation[]>(`/radio/stations?${params.toString()}`)).filter(hasHttpsStream).map(withSecureFavicon)
 }
 
 export async function searchRadioStations(name: string, limit = 50): Promise<RadioStation[]> {
     const params = new URLSearchParams({ limit: String(limit), hidebroken: "true", order: "votes", reverse: "true" })
     if (name.trim()) params.set("name", name.trim())
-    return (await get<RadioStation[]>(`/radio/stations?${params.toString()}`)).filter(hasHttpsStream)
+    return (await get<RadioStation[]>(`/radio/stations?${params.toString()}`)).filter(hasHttpsStream).map(withSecureFavicon)
 }
 
 export async function playRadioStation(stationUuid: string): Promise<string> {
