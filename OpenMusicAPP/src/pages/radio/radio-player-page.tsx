@@ -1,0 +1,47 @@
+import { useEffect, useState } from "react"
+import { useNavigate } from "react-router-dom"
+import { ArrowLeft, Pause, Play, Radio } from "lucide-react"
+import type { RadioStation } from "@/lib/openMusicApi"
+import { currentRadioStationKey, currentRadioStreamKey, sharedAudio } from "@/features/music/music-storage"
+import { MusicLayout } from "@/features/components/music-layout"
+
+export function RadioPlayerPage() {
+    const navigate = useNavigate()
+    const [station] = useState<RadioStation | null>(() => {
+        try { const value = sessionStorage.getItem(currentRadioStationKey); return value ? JSON.parse(value) as RadioStation : null } catch { return null }
+    })
+    const [streamUrl] = useState(() => sessionStorage.getItem(currentRadioStreamKey) ?? "")
+    const [playing, setPlaying] = useState(false)
+    const [volume, setVolume] = useState(0.8)
+    const [status, setStatus] = useState("")
+
+    useEffect(() => {
+        if (!station || !streamUrl) { navigate("/radio", { replace: true }); return }
+        const audio = sharedAudio()
+        if (!audio) { setStatus("Player de áudio indisponível."); return }
+        if (audio.src !== streamUrl) { audio.src = streamUrl; audio.load() }
+        audio.volume = volume
+        const onPlay = () => { setPlaying(true); setStatus("Ao vivo") }
+        const onPause = () => { setPlaying(false); setStatus("Transmissão pausada") }
+        const onWaiting = () => setStatus("")
+        const onError = () => { setPlaying(false); setStatus("Não foi possível carregar esta transmissão.") }
+        audio.addEventListener("play", onPlay); audio.addEventListener("pause", onPause)
+        audio.addEventListener("waiting", onWaiting); audio.addEventListener("error", onError)
+        void audio.play().catch(() => setStatus("Toque em reproduzir para iniciar a transmissão."))
+        return () => {
+            audio.removeEventListener("play", onPlay); audio.removeEventListener("pause", onPause)
+            audio.removeEventListener("waiting", onWaiting); audio.removeEventListener("error", onError)
+        }
+    }, [navigate, station, streamUrl])
+
+    async function togglePlayback() {
+        const audio = sharedAudio()
+        if (!audio) return
+        if (audio.paused) {
+            try { await audio.play() } catch { setStatus("Não foi possível iniciar a transmissão.") }
+        } else audio.pause()
+    }
+    return <MusicLayout><div className="relative mx-auto flex h-full max-w-xl flex-col justify-between overflow-hidden rounded-[2rem] px-1 py-2 sm:px-5 lg:max-w-5xl lg:flex-row lg:items-center lg:justify-center lg:gap-16"><div className="pointer-events-none absolute -top-24 left-1/2 h-72 w-72 -translate-x-1/2 rounded-full bg-orange-500/10 blur-[100px]"/><div className="relative flex shrink-0 items-center justify-between lg:absolute lg:inset-x-5 lg:top-5"><button onClick={() => navigate("/radio")} aria-label="Voltar às estações" className="rounded-full border border-white/10 bg-white/[.04] p-2.5 text-zinc-300 transition hover:bg-white/10"><ArrowLeft size={18}/></button><div className="text-center"><p className="text-[9px] font-semibold uppercase tracking-[.22em] text-orange-400">Rádio ao vivo</p><p className="mt-1 text-[10px] text-zinc-500">OpenMusic</p></div><span className="w-10"/></div><div className="relative mx-auto flex w-full min-h-0 flex-1 flex-col items-center justify-center gap-6 py-5 lg:flex-row lg:gap-16"><div className="flex aspect-square w-[min(100%,36dvh)] items-center justify-center overflow-hidden rounded-[1.75rem] border border-white/10 bg-gradient-to-br from-orange-950 to-rose-950 text-orange-200 shadow-[0_24px_80px_rgba(0,0,0,.55)] lg:w-[min(42vw,60dvh)]">{station?.favicon ? <img src={station.favicon} alt={`Logo de ${station.name}`} className="h-full w-full object-cover" onError={event => { event.currentTarget.onerror = null; event.currentTarget.src = "/favicon.svg" }}/> : <Radio size={100} strokeWidth={1.2}/>}</div><div className="w-full max-w-md"><div className="mb-7 text-center lg:text-left"><p className="mb-2 inline-flex items-center gap-2 rounded-full bg-red-500/10 px-3 py-1 text-[9px] font-bold uppercase tracking-widest text-red-400"><span className="h-1.5 w-1.5 animate-pulse rounded-full bg-red-500"/> Ao vivo</p><h1 className="truncate text-2xl font-bold tracking-tight sm:text-3xl">{station?.name ?? "Rádio"}</h1><p className="mt-2 truncate text-sm text-zinc-400">{[station?.country, station?.language].filter(Boolean).join(" · ") || "Transmissão de rádio"}</p>{station?.tags && <p className="mt-2 line-clamp-2 text-xs text-zinc-500">{station.tags}</p>}</div><div className="flex items-center justify-center gap-5"><button onClick={() => void togglePlayback()} aria-label={playing ? "Pausar rádio" : "Reproduzir rádio"} className="flex h-16 w-16 items-center justify-center rounded-full bg-orange-500 text-white shadow-[0_8px_30px_rgba(249,115,22,.35)] transition hover:scale-105 hover:bg-orange-400 active:scale-95">{playing ? <Pause size={25} fill="currentColor"/> : <Play size={25} fill="currentColor" className="translate-x-0.5"/>}</button></div><div className="mt-7 flex items-center gap-3"><span className="text-[10px] text-zinc-500">Volume</span><input aria-label="Volume da rádio" type="range" min={0} max={1} step={0.01} value={volume} onChange={event => { const value = Number(event.target.value); setVolume(value); const audio = sharedAudio(); if (audio) audio.volume = value }} className="h-1.5 flex-1 cursor-pointer accent-orange-500"/><span className="w-8 text-right text-[10px] tabular-nums text-zinc-500">{Math.round(volume * 100)}%</span></div>{status && <p role="status" className="mt-5 text-center text-[10px] text-zinc-500">{status}</p>}</div></div></div></MusicLayout>
+}
+
+export default RadioPlayerPage

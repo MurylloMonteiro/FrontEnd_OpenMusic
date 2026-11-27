@@ -4,7 +4,6 @@ import { HashRouter } from 'react-router-dom'
 import './index.css'
 import App from './App.tsx'
 
-// a
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
