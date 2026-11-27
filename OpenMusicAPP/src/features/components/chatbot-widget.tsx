@@ -1,40 +1,121 @@
 import { useEffect, useRef, useState, type FormEvent } from "react"
 import { MessageCircle, Mic, Play, Send, Square, X } from "lucide-react"
-import { searchMusic, type MusicResult } from "@/lib/openMusicApi"
-import { startPlayback } from "@/features/music/playback"
+import { searchMusic, searchRadioStations, type MusicResult, type RadioStation } from "@/lib/openMusicApi"
+import { askMusicAssistant, topMusicFromResults, type AssistantTurn } from "@/features/music/music-assistant"
+import { startPlayback, startRadioPlayback } from "@/features/music/playback"
 
-type ChatMessage = { role: "user" | "assistant"; text: string; tracks?: MusicResult[] }
+type ChatMessage = AssistantTurn & { tracks?: MusicResult[]; stations?: RadioStation[]; audioUrl?: string }
 type ChatbotWidgetProps = { navigate: (path: string) => void; onPlaybackError: (message: string) => void }
+
+function blobToBase64(blob: Blob): Promise<string> {
+    return new Promise((resolve, reject) => {
+        const reader = new FileReader()
+        reader.onerror = () => reject(new Error("Não foi possível ler o áudio gravado."))
+        reader.onload = () => {
+            const result = typeof reader.result === "string" ? reader.result : ""
+            const separator = result.indexOf(",")
+            if (separator < 0) reject(new Error("O áudio gravado está em um formato inválido."))
+            else resolve(result.slice(separator + 1))
+        }
+        reader.readAsDataURL(blob)
+    })
+}
+
+function createWav(samples: Float32Array, sampleRate: number): Blob {
+    const buffer = new ArrayBuffer(44 + samples.length * 2)
+    const view = new DataView(buffer)
+    const writeText = (offset: number, text: string) => { for (let i = 0; i < text.length; i++) view.setUint8(offset + i, text.charCodeAt(i)) }
+    writeText(0, "RIFF"); view.setUint32(4, buffer.byteLength - 8, true); writeText(8, "WAVE")
+    writeText(12, "fmt "); view.setUint32(16, 16, true); view.setUint16(20, 1, true)
+    view.setUint16(22, 1, true); view.setUint32(24, sampleRate, true)
+    view.setUint32(28, sampleRate * 2, true); view.setUint16(32, 2, true); view.setUint16(34, 16, true)
+    writeText(36, "data"); view.setUint32(40, samples.length * 2, true)
+    for (let i = 0; i < samples.length; i++) {
+        const sample = Math.max(-1, Math.min(1, samples[i]))
+        view.setInt16(44 + i * 2, sample < 0 ? sample * 0x8000 : sample * 0x7fff, true)
+    }
+    return new Blob([buffer], { type: "audio/wav" })
+}
 
 export function ChatbotWidget({ navigate, onPlaybackError }: ChatbotWidgetProps) {
     const [open, setOpen] = useState(false)
     const [input, setInput] = useState("")
     const [busy, setBusy] = useState(false)
     const [recording, setRecording] = useState(false)
-    const [audioUrl, setAudioUrl] = useState("")
     const [voiceError, setVoiceError] = useState("")
     const [messages, setMessages] = useState<ChatMessage[]>([
-        { role: "assistant", text: "Oi! Me diga o que você gostaria de ouvir e eu procuro no catálogo." },
+        { role: "assistant", text: "Oi! Posso conversar sobre música, buscar faixas e tocar o que você pedir." },
     ])
     const recorderRef = useRef<MediaRecorder | null>(null)
     const recordingStreamRef = useRef<MediaStream | null>(null)
     const audioChunksRef = useRef<Blob[]>([])
+    const objectUrlsRef = useRef<string[]>([])
 
-    async function sendMessage(event: FormEvent<HTMLFormElement>) {
-        event.preventDefault()
-        const query = input.trim()
-        if (!query || busy) return
-        setInput("")
-        setMessages(current => [...current, { role: "user", text: query }])
+    async function processUserTurn(userMessage: ChatMessage, audioBase64?: string) {
+        const history: AssistantTurn[] = [...messages, userMessage].map(({ role, text }) => ({ role, text }))
+        setMessages(current => [...current, userMessage])
         setBusy(true)
+        setVoiceError("")
+        onPlaybackError("")
         try {
-            const tracks = await searchMusic(query, 4)
-            setMessages(current => [...current, tracks.length
-                ? { role: "assistant", text: "Encontrei estas opções para você:", tracks }
-                : { role: "assistant", text: "Não encontrei resultados para essa busca. Tente outro artista ou estilo." }])
+            const result = await askMusicAssistant({ history: history.slice(0, -1), text: audioBase64 ? undefined : userMessage.text, audioBase64 })
+            if (result.intent === "off_topic") {
+                setMessages(current => [...current, { role: "assistant", text: "Posso ajudar apenas com música e com os recursos musicais do aplicativo." }])
+                return
+            }
+            if (result.intent === "chat") {
+                setMessages(current => [...current, { role: "assistant", text: result.reply || "Posso ajudar você a buscar ou tocar uma música." }])
+                return
+            }
+
+            if (result.intent === "radio_search" || result.intent === "radio_play") {
+                const stations = await searchRadioStations(result.query, 20)
+                if (!stations.length) {
+                    setMessages(current => [...current, { role: "assistant", text: "Não encontrei rádios para essa busca. Tente outro gênero, país ou nome de estação." }])
+                    return
+                }
+                if (result.intent === "radio_play") {
+                    const station = stations[0]
+                    setMessages(current => [...current, { role: "assistant", text: `Vou sintonizar ${station.name}${station.country ? `, ${station.country}` : ""}.`, stations: stations.slice(0, 4) }])
+                    await startRadioPlayback(station, navigate, onPlaybackError)
+                    return
+                }
+                setMessages(current => [...current, { role: "assistant", text: result.reply || "Encontrei estas estações de rádio:", stations: stations.slice(0, 8) }])
+                return
+            }
+
+            const query = result.intent === "top" ? "músicas mais tocadas no Brasil hoje" : result.query
+            if (!query && result.intent !== "top") {
+                setMessages(current => [...current, { role: "assistant", text: result.reply || "Qual música ou artista você quer ouvir?" }])
+                return
+            }
+            const found = await searchMusic(query, 20)
+            const tracks = result.intent === "top" ? topMusicFromResults(found) : found
+            if (!tracks.length) {
+                setMessages(current => [...current, { role: "assistant", text: "Não encontrei músicas para essa busca. Tente outro artista ou título." }])
+                return
+            }
+            if (result.intent === "play") {
+                const firstTrack = tracks[0]
+                setMessages(current => [...current, { role: "assistant", text: `Vou tocar ${firstTrack.title}${firstTrack.artist ? `, de ${firstTrack.artist}` : ""}.`, tracks: tracks.slice(0, 4) }])
+                await startPlayback(firstTrack, navigate, onPlaybackError, tracks, 0)
+                return
+            }
+            const reply = result.intent === "top"
+                ? "Estas são as faixas mais populares que encontrei agora, ordenadas pelas visualizações retornadas pela busca:"
+                : result.reply || "Encontrei estas opções no catálogo:"
+            setMessages(current => [...current, { role: "assistant", text: reply, tracks: tracks.slice(0, 8) }])
         } catch (cause) {
-            setMessages(current => [...current, { role: "assistant", text: cause instanceof Error ? cause.message : "Não consegui buscar agora. Tente novamente." }])
+            setMessages(current => [...current, { role: "assistant", text: cause instanceof Error ? cause.message : "Não consegui responder agora. Tente novamente." }])
         } finally { setBusy(false) }
+    }
+
+    async function sendTextMessage(event: FormEvent<HTMLFormElement>) {
+        event.preventDefault()
+        const text = input.trim()
+        if (!text || busy || recording) return
+        setInput("")
+        await processUserTurn({ role: "user", text })
     }
 
     async function toggleRecording() {
@@ -45,6 +126,12 @@ export function ChatbotWidget({ navigate, onPlaybackError }: ChatbotWidgetProps)
         }
         setVoiceError("")
         try {
+            if (!window.isSecureContext) {
+                throw new Error("O microfone exige uma conexão segura. Abra o OpenMusic pelo endereço HTTPS no celular.")
+            }
+            if (!navigator.mediaDevices?.getUserMedia) {
+                throw new Error("Este navegador não oferece acesso ao microfone. Abra o app no Safari ou Chrome atualizado.")
+            }
             const stream = await navigator.mediaDevices.getUserMedia({ audio: true })
             recordingStreamRef.current = stream
             const recorder = new MediaRecorder(stream)
@@ -58,47 +145,49 @@ export function ChatbotWidget({ navigate, onPlaybackError }: ChatbotWidgetProps)
                 try {
                     audioContext = new AudioContext()
                     const decoded = await audioContext.decodeAudioData(await new Blob(audioChunksRef.current).arrayBuffer())
-                    const channels = Math.min(decoded.numberOfChannels, 2)
-                    const frameCount = decoded.length
-                    const wavBuffer = new ArrayBuffer(44 + frameCount * channels * 2)
-                    const view = new DataView(wavBuffer)
-                    const writeText = (offset: number, text: string) => { for (let i = 0; i < text.length; i++) view.setUint8(offset + i, text.charCodeAt(i)) }
-                    writeText(0, "RIFF"); view.setUint32(4, wavBuffer.byteLength - 8, true); writeText(8, "WAVE")
-                    writeText(12, "fmt "); view.setUint32(16, 16, true); view.setUint16(20, 1, true)
-                    view.setUint16(22, channels, true); view.setUint32(24, decoded.sampleRate, true)
-                    view.setUint32(28, decoded.sampleRate * channels * 2, true); view.setUint16(32, channels * 2, true); view.setUint16(34, 16, true)
-                    writeText(36, "data"); view.setUint32(40, frameCount * channels * 2, true)
-                    const channelData = Array.from({ length: channels }, (_, channel) => decoded.getChannelData(channel))
-                    let offset = 44
-                    for (let frame = 0; frame < frameCount; frame++) for (let channel = 0; channel < channels; channel++) {
-                        const sample = Math.max(-1, Math.min(1, channelData[channel][frame]))
-                        view.setInt16(offset, sample < 0 ? sample * 0x8000 : sample * 0x7fff, true)
-                        offset += 2
-                    }
-                    const wav = new Blob([wavBuffer], { type: "audio/wav" })
-                    setAudioUrl(previous => { if (previous) URL.revokeObjectURL(previous); return URL.createObjectURL(wav) })
-                } catch {
-                    setVoiceError("Não foi possível preparar o áudio. Tente gravar novamente.")
+                    const offlineContext = new OfflineAudioContext(1, Math.max(1, Math.ceil(decoded.duration * 16000)), 16000)
+                    const source = offlineContext.createBufferSource()
+                    source.buffer = decoded
+                    source.connect(offlineContext.destination)
+                    source.start()
+                    const resampled = await offlineContext.startRendering()
+                    const wav = createWav(resampled.getChannelData(0), 16000)
+                    const audioUrl = URL.createObjectURL(wav)
+                    objectUrlsRef.current.push(audioUrl)
+                    const audioBase64 = await blobToBase64(wav)
+                    await processUserTurn({ role: "user", text: "Mensagem de voz", audioUrl }, audioBase64)
+                } catch (cause) {
+                    setVoiceError(cause instanceof Error ? cause.message : "Não foi possível processar a mensagem de voz.")
                 } finally { await audioContext?.close() }
             }
             recorder.start()
             setRecording(true)
-        } catch {
-            setVoiceError("Não foi possível acessar o microfone. Verifique a permissão do navegador.")
+        } catch (cause) {
+            if (cause instanceof Error && cause.message.startsWith("O microfone exige")) {
+                setVoiceError(cause.message)
+            } else if (cause instanceof Error && cause.message.startsWith("Este navegador")) {
+                setVoiceError(cause.message)
+            } else if (cause instanceof DOMException && cause.name === "NotAllowedError") {
+                setVoiceError("A permissão do microfone foi negada. Ative o microfone nas configurações do navegador para este site e tente novamente.")
+            } else if (cause instanceof DOMException && cause.name === "NotFoundError") {
+                setVoiceError("Nenhum microfone foi encontrado neste dispositivo.")
+            } else {
+                setVoiceError("Não foi possível iniciar o microfone. Confira a permissão do site e tente novamente.")
+            }
         }
     }
 
     useEffect(() => () => {
         recorderRef.current?.stop()
         recordingStreamRef.current?.getTracks().forEach(track => track.stop())
-        if (audioUrl) URL.revokeObjectURL(audioUrl)
-    }, [audioUrl])
+        objectUrlsRef.current.forEach(url => URL.revokeObjectURL(url))
+    }, [])
 
     return <>
         {open && <section aria-label="Chat de música" className="fixed bottom-24 right-4 z-40 flex h-[min(32rem,calc(100dvh-8rem))] w-[min(24rem,calc(100vw-2rem))] flex-col overflow-hidden rounded-2xl border border-white/10 bg-[#171719] shadow-2xl shadow-black/60 sm:bottom-24 sm:right-6">
-            <header className="flex items-center justify-between border-b border-white/[.07] px-4 py-3"><div><p className="text-sm font-semibold">Assistente musical</p><p className="text-[11px] text-zinc-500">Encontre músicas no catálogo</p></div><button type="button" aria-label="Fechar chat" onClick={() => setOpen(false)} className="rounded-lg p-2 text-zinc-400 hover:bg-white/10 hover:text-white"><X size={17}/></button></header>
-            <div className="flex-1 space-y-3 overflow-y-auto p-3" aria-live="polite">{messages.map((message, index) => <div key={index} className={`max-w-[90%] rounded-2xl px-3 py-2 text-xs leading-relaxed ${message.role === "user" ? "ml-auto bg-orange-600 text-white" : "bg-white/[.06] text-zinc-200"}`}><p>{message.text}</p>{message.tracks?.map(track => <button key={track.id} type="button" onClick={() => void startPlayback(track, navigate, onPlaybackError, message.tracks)} className="mt-2 flex w-full items-center gap-2 rounded-xl bg-black/20 p-2 text-left hover:bg-black/30"><img src={track.cover} alt="" className="h-9 w-9 rounded-lg object-cover"/><span className="min-w-0"><span className="block truncate font-medium">{track.title}</span><span className="block truncate text-[10px] text-zinc-400">{track.artist}</span></span><Play size={14} className="ml-auto shrink-0"/></button>)}</div>)}{busy && <p className="w-fit rounded-2xl bg-white/[.06] px-3 py-2 text-xs text-zinc-400">Procurando músicas…</p>}</div>
-            <form onSubmit={event => void sendMessage(event)} className="space-y-2 border-t border-white/[.07] p-3">{audioUrl && <div className="flex items-center gap-2"><audio controls src={audioUrl} className="h-9 min-w-0 flex-1"/><span className="text-[10px] text-zinc-500">WAV</span></div>}{voiceError && <p role="alert" className="text-[10px] text-red-300">{voiceError}</p>}{recording && <p className="text-[10px] text-red-300">Gravando mensagem de voz…</p>}<div className="flex items-center gap-2"><button type="button" aria-label={recording ? "Parar gravação" : "Gravar mensagem de voz"} title={recording ? "Parar gravação" : "Gravar mensagem de voz"} onClick={() => void toggleRecording()} className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-white/10 transition ${recording ? "bg-red-600 text-white" : "bg-white/[.05] text-zinc-300 hover:bg-white/10"}`}>{recording ? <Square size={15}/> : <Mic size={17}/>}</button><input value={input} onChange={event => setInput(event.target.value)} aria-label="Mensagem para o assistente" placeholder="Digite uma mensagem…" className="h-10 min-w-0 flex-1 rounded-xl border border-white/10 bg-black/20 px-3 text-xs text-white outline-none placeholder:text-zinc-600 focus:border-orange-500"/><button type="submit" aria-label="Enviar mensagem" disabled={!input.trim() || busy} className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-orange-600 text-white transition hover:bg-orange-500 disabled:opacity-40"><Send size={16}/></button></div></form>
+            <header className="flex items-center justify-between border-b border-white/[.07] px-4 py-3"><div><p className="text-sm font-semibold">Assistente musical</p><p className="text-[11px] text-zinc-500">Busca e reprodução por texto ou voz</p></div><button type="button" aria-label="Fechar chat" onClick={() => setOpen(false)} className="rounded-lg p-2 text-zinc-400 hover:bg-white/10 hover:text-white"><X size={17}/></button></header>
+            <div className="flex-1 space-y-3 overflow-y-auto p-3" aria-live="polite">{messages.map((message, index) => <div key={index} className={`max-w-[90%] rounded-2xl px-3 py-2 text-xs leading-relaxed ${message.role === "user" ? "ml-auto bg-orange-600 text-white" : "bg-white/[.06] text-zinc-200"}`}><p>{message.text}</p>{message.audioUrl && <audio controls src={message.audioUrl} className="mt-2 h-9 max-w-full"/>}{message.tracks?.map(track => <button key={track.id} type="button" onClick={() => void startPlayback(track, navigate, onPlaybackError, message.tracks)} className="mt-2 flex w-full items-center gap-2 rounded-xl bg-black/20 p-2 text-left hover:bg-black/30"><img src={track.cover} alt="" className="h-9 w-9 rounded-lg object-cover"/><span className="min-w-0"><span className="block truncate font-medium">{track.title}</span><span className="block truncate text-[10px] text-zinc-400">{track.artist}</span></span><Play size={14} className="ml-auto shrink-0"/></button>)}{message.stations?.map(station => <button key={station.stationuuid} type="button" onClick={() => void startRadioPlayback(station, navigate, onPlaybackError)} className="mt-2 flex w-full items-center gap-2 rounded-xl bg-black/20 p-2 text-left hover:bg-black/30">{station.favicon ? <img src={station.favicon} alt="" className="h-9 w-9 rounded-lg object-cover"/> : <span className="flex h-9 w-9 items-center justify-center rounded-lg bg-orange-500/10 text-orange-300">R</span>}<span className="min-w-0"><span className="block truncate font-medium">{station.name}</span><span className="block truncate text-[10px] text-zinc-400">{[station.country, station.language, station.tags].filter(Boolean).join(" · ")}</span></span><Play size={14} className="ml-auto shrink-0"/></button>)}</div>)}{busy && <p className="w-fit rounded-2xl bg-white/[.06] px-3 py-2 text-xs text-zinc-400">Consultando o assistente…</p>}</div>
+            <form onSubmit={event => void sendTextMessage(event)} className="space-y-2 border-t border-white/[.07] p-3">{voiceError && <p role="alert" className="text-[10px] text-red-300">{voiceError}</p>}{recording && <p className="text-[10px] text-red-300">Gravando mensagem de voz…</p>}<div className="flex items-center gap-2"><button type="button" aria-label={recording ? "Parar gravação" : "Gravar mensagem de voz"} title={recording ? "Parar gravação" : "Gravar mensagem de voz"} onClick={() => void toggleRecording()} disabled={busy} className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-white/10 transition disabled:opacity-40 ${recording ? "bg-red-600 text-white" : "bg-white/[.05] text-zinc-300 hover:bg-white/10"}`}>{recording ? <Square size={15}/> : <Mic size={17}/>}</button><input value={input} onChange={event => setInput(event.target.value)} aria-label="Mensagem para o assistente" placeholder="Digite uma mensagem…" disabled={busy || recording} className="h-10 min-w-0 flex-1 rounded-xl border border-white/10 bg-black/20 px-3 text-xs text-white outline-none placeholder:text-zinc-600 focus:border-orange-500 disabled:opacity-50"/><button type="submit" aria-label="Enviar mensagem" disabled={!input.trim() || busy || recording} className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-orange-600 text-white transition hover:bg-orange-500 disabled:opacity-40"><Send size={16}/></button></div></form>
         </section>}
         <button type="button" aria-label={open ? "Fechar chat" : "Conversar com o assistente musical"} aria-expanded={open} onClick={() => setOpen(value => !value)} className="fixed bottom-[calc(5.5rem+env(safe-area-inset-bottom))] right-4 z-40 flex h-12 w-12 items-center justify-center rounded-full border border-white/10 bg-[#252527] text-orange-300 shadow-lg shadow-black/30 transition hover:scale-105 hover:bg-[#323234] sm:bottom-6 sm:right-6"><MessageCircle size={20}/></button>
     </>

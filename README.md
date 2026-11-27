@@ -44,6 +44,27 @@ que o `runtime-git` serve diretamente esse diretório. Se ele espera um comando,
 formato de pacote ou caminho diferente, adapte o passo **Deploy build over SSH**
 ao contrato da instalação do servidor.
 
+## Assistente musical local
+
+O chat da home usa `qwen3:1.7b` para mensagens de texto e `lfm3-audio:latest`
+para mensagens de voz. Instale os dois modelos no Ollama:
+
+```bash
+ollama serve
+ollama pull qwen3:1.7b
+ollama pull lfm3-audio:latest
+```
+
+O app usa `https://llm.openmusic.online` por padrão. Para alterar o endereço ou os
+modelos, configure `VITE_OLLAMA_URL`, `VITE_OLLAMA_TEXT_MODEL` e
+`VITE_OLLAMA_AUDIO_MODEL` no ambiente do Vite. A mensagem de voz é convertida
+para WAV mono a 16 kHz e enviada ao endpoint de chat do
+Ollama quando a gravação termina. O serviço precisa aceitar a API compatível com
+OpenAI em `/v1/chat/completions`.
+
+Configure o serviço para permitir a origem HTTPS do app em `OLLAMA_ORIGINS` e
+reinicie o Ollama; não abra o serviço para qualquer origem.
+
 ---
 
 ## 📁 Estrutura de pastas
