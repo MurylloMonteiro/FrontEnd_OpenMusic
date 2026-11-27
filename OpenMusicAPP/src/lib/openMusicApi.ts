@@ -202,6 +202,15 @@ export async function searchRadioStations(name: string, limit = 50): Promise<Rad
     return (await get<RadioStation[]>(`/radio/stations?${params.toString()}`)).filter(hasHttpsStream).map(withSecureFavicon)
 }
 
+export async function searchRadioStationsByCriteria(criteria: { name?: string; tag?: string; country?: string; language?: string }, limit = 50): Promise<RadioStation[]> {
+    const params = new URLSearchParams({ limit: String(limit), hidebroken: "true", order: "votes", reverse: "true" })
+    for (const field of ["name", "tag", "country", "language"] as const) {
+        const value = criteria[field]?.trim()
+        if (value) params.set(field, value)
+    }
+    return (await get<RadioStation[]>(`/radio/stations?${params.toString()}`)).filter(hasHttpsStream).map(withSecureFavicon)
+}
+
 export async function playRadioStation(stationUuid: string): Promise<string> {
     const result = await post<unknown>(`/radio/stations/${encodeURIComponent(stationUuid)}/play`, {})
     if (typeof result === "string") return result
