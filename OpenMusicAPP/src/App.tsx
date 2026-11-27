@@ -700,6 +700,12 @@ function PlayerPage() {
     }
     function formatTime(seconds: number) {
         if (!Number.isFinite(seconds)) return "0:00"
+        if (seconds >= 3600) {
+            const hours = Math.floor(seconds / 3600)
+            const minutes = Math.floor((seconds % 3600) / 60)
+            const remainingSeconds = Math.floor(seconds % 60)
+            return `${hours.toString().padStart(2, "0")}:${minutes.toString().padStart(2, "0")}:${remainingSeconds.toString().padStart(2, "0")}`
+        }
         return `${Math.floor(seconds / 60)}:${Math.floor(seconds % 60).toString().padStart(2, "0")}`
     }
     function retryAudio() {
