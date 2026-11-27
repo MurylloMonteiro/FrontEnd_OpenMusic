@@ -62,8 +62,11 @@ para WAV mono a 16 kHz e enviada ao endpoint de chat do
 Ollama quando a gravação termina. O serviço precisa aceitar a API compatível com
 OpenAI em `/v1/chat/completions`.
 
-Configure o serviço para permitir a origem HTTPS do app em `OLLAMA_ORIGINS` e
-reinicie o Ollama; não abra o serviço para qualquer origem.
+Configure o Ollama para permitir a origem `https://openmusic.online` em
+`OLLAMA_ORIGINS` e reinicie o serviço. O proxy/Cloudflare também precisa permitir
+o método `OPTIONS` em `/v1/chat/completions` e devolver
+`Access-Control-Allow-Origin: https://openmusic.online` (além de permitir `POST`
+e o cabeçalho `Content-Type`). Não abra o serviço para qualquer origem.
 
 ---
 
