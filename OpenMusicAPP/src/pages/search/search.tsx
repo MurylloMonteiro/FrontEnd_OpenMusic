@@ -26,25 +26,6 @@ interface Artist {
 
 type Tab = "all" | "tracks" | "artists"
 
-const GENRES = [
-    { name: "Pop", color: "from-pink-500 to-rose-600" },
-    { name: "Rock", color: "from-red-500 to-orange-600" },
-    { name: "Sertanejo", color: "from-amber-500 to-yellow-600" },
-    { name: "Funk", color: "from-fuchsia-500 to-purple-600" },
-    { name: "Forró", color: "from-orange-500 to-amber-600" },
-    { name: "Hip Hop", color: "from-slate-500 to-zinc-700" },
-    { name: "Eletrônica", color: "from-cyan-500 to-blue-600" },
-    { name: "MPB", color: "from-emerald-500 to-teal-600" },
-]
-
-const ALL_TRACKS: Track[] = Array.from({ length: 48 }, (_, i) => ({
-    id: i + 1,
-    title: `Música ${i + 1}`,
-    artist: `Artista ${(i % 8) + 1}`,
-    genre: GENRES[i % GENRES.length].name,
-    cover: `https://picsum.photos/seed/music-${i + 1}/300/300`,
-}))
-
 const STORAGE_KEY = "openmusic:recent-searches"
 const MAX_RECENT = 8
 
@@ -99,11 +80,11 @@ function useDebounce<T>(value: T, delay = 2000): T {
 /* -------------------------------- Componente ------------------------------ */
 
 interface SearchProps {
-    items?: Track[]
+    items: Track[]
     onPlay?: (music: Music) => void
 }
 
-function Search({ items = ALL_TRACKS, onPlay }: SearchProps) {
+function Search({ items, onPlay }: SearchProps) {
     const [query, setQuery] = useState<string>("")
     const [tab, setTab] = useState<Tab>("all")
     // CORREÇÃO: começa vazio e carrega no efeito, evitando erro de hidratação
@@ -281,18 +262,7 @@ function Search({ items = ALL_TRACKS, onPlay }: SearchProps) {
                         <h3 className="text-lg font-semibold text-white">
                             Navegar por gêneros
                         </h3>
-                        <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4">
-                            {GENRES.map((genre) => (
-                                <button
-                                    key={genre.name}
-                                    type="button"
-                                    onClick={() => pickTerm(genre.name)}
-                                    className={`flex h-24 items-end rounded-xl bg-gradient-to-br ${genre.color} p-3 text-left text-lg font-bold text-white shadow-md transition-transform hover:scale-[1.03]`}
-                                >
-                                    {genre.name}
-                                </button>
-                            ))}
-                        </div>
+                        <p className="text-sm text-white/60">Pesquise para carregar resultados do catálogo.</p>
                     </div>
                 </div>
             )}

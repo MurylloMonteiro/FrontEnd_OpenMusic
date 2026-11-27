@@ -10,13 +10,11 @@ import {
     X,
 } from "lucide-react"
 import { Input } from "@/components/ui/input"
-// Ajuste o caminho conforme a sua estrutura de pastas.
 import type { Music } from "@/features/components/carousel/carousel"
 
 /* ------------------------------ Tipos e dados ----------------------------- */
 
 export interface PlaylistTrack extends Music {
-    /** duração em segundos */
     duration: number
 }
 
@@ -26,20 +24,6 @@ export interface Playlist {
     description?: string
     owner: string
     tracks: PlaylistTrack[]
-}
-
-const DEMO_PLAYLIST: Playlist = {
-    id: 1,
-    name: "Para ouvir no fim de tarde",
-    description: "Músicas calmas para desacelerar depois do trabalho.",
-    owner: "Você",
-    tracks: Array.from({ length: 14 }, (_, i) => ({
-        id: i + 1,
-        title: `Música ${i + 1}`,
-        artist: `Artista ${(i % 5) + 1}`,
-        cover: `https://picsum.photos/seed/music-${i + 1}/300/300`,
-        duration: 150 + ((i * 37) % 130),
-    })),
 }
 
 /* -------------------------------- Utilitários ----------------------------- */
@@ -69,17 +53,17 @@ function formatTotal(seconds: number): string {
 /* -------------------------------- Componente ------------------------------ */
 
 interface PlaylistPageProps {
-    playlist?: Playlist
+    playlist: Playlist
     onPlay?: (music: Music) => void
 }
 
-function Playlist({ playlist = DEMO_PLAYLIST, onPlay }: PlaylistPageProps) {
+function Playlist({ playlist, onPlay }: PlaylistPageProps) {
     const [tracks, setTracks] = useState<PlaylistTrack[]>(playlist.tracks)
     const [filter, setFilter] = useState<string>("")
     const [debouncedFilter, setDebouncedFilter] = useState(filter)
-    const [currentId, setCurrentId] = useState<number | null>(null)
+    const [currentId, setCurrentId] = useState<string | number | null>(null)
     const [isPlaying, setIsPlaying] = useState<boolean>(false)
-    const [liked, setLiked] = useState<Set<number>>(new Set())
+    const [liked, setLiked] = useState<Set<string | number>>(new Set())
 
     useEffect(() => {
         const timer = window.setTimeout(() => setDebouncedFilter(filter), 2000)
@@ -132,7 +116,7 @@ function Playlist({ playlist = DEMO_PLAYLIST, onPlay }: PlaylistPageProps) {
         onPlay?.(pick)
     }
 
-    function toggleLike(id: number) {
+    function toggleLike(id: string | number) {
         setLiked((prev) => {
             const next = new Set(prev)
             if (next.has(id)) next.delete(id)
@@ -141,7 +125,7 @@ function Playlist({ playlist = DEMO_PLAYLIST, onPlay }: PlaylistPageProps) {
         })
     }
 
-    function removeTrack(id: number) {
+    function removeTrack(id: string | number) {
         setTracks((prev) => prev.filter((t) => t.id !== id))
         if (currentId === id) {
             setCurrentId(null)

@@ -8,30 +8,8 @@ import {
     X,
 } from "lucide-react"
 import { Input } from "@/components/ui/input"
-// Ajuste os caminhos conforme a sua estrutura de pastas.
 import type { Music } from "@/features/components/carousel/carousel"
 import type { Playlist } from "./playlists"
-
-
-const DEMO_PLAYLISTS: Playlist[] = [
-    { id: 1, name: "Para ouvir no fim de tarde", owner: "Você", size: 14 },
-    { id: 2, name: "Treino pesado", owner: "Você", size: 20 },
-    { id: 3, name: "Forró de domingo", owner: "Você", size: 9 },
-    { id: 4, name: "Foco total", owner: "Você", size: 12 },
-    { id: 5, name: "Viagem de carro", owner: "Você", size: 0 },
-].map(({ size, ...p }, pi) => ({
-    ...p,
-    tracks: Array.from({ length: size }, (_, i) => {
-        const seed = pi * 20 + i + 1
-        return {
-            id: seed,
-            title: `Música ${seed}`,
-            artist: `Artista ${(seed % 6) + 1}`,
-            cover: `https://picsum.photos/seed/music-${seed}/300/300`,
-            duration: 150 + ((seed * 37) % 130),
-        }
-    }),
-}))
 
 
 function normalize(text: string): string {
@@ -44,23 +22,22 @@ function normalize(text: string): string {
 
 
 interface PlaylistsPageProps {
-    playlists?: Playlist[]
+    playlists: Playlist[]
     /** Abre a página da playlist */
     onOpen?: (playlist: Playlist) => void
     /** Toca a primeira música da playlist */
     onPlay?: (music: Music) => void
-    onCreate?: (playlist: Playlist) => void
-    onDelete?: (playlist: Playlist) => void
+    onCreate: (name: string) => void
+    onDelete: (playlist: Playlist) => void
 }
 
 function PlaylistsPage({
-    playlists = DEMO_PLAYLISTS,
+    playlists,
     onOpen,
     onPlay,
     onCreate,
     onDelete,
 }: PlaylistsPageProps) {
-    const [items, setItems] = useState<Playlist[]>(playlists)
     const [filter, setFilter] = useState<string>("")
     const [debouncedFilter, setDebouncedFilter] = useState(filter)
     const [creating, setCreating] = useState<boolean>(false)
@@ -74,9 +51,9 @@ function PlaylistsPage({
 
     const visible = useMemo<Playlist[]>(() => {
         const q = normalize(debouncedFilter)
-        if (!q) return items
-        return items.filter((p) => normalize(p.name).includes(q))
-    }, [items, debouncedFilter])
+        if (!q) return playlists
+        return playlists.filter((p) => normalize(p.name).includes(q))
+    }, [playlists, debouncedFilter])
 
     /* ------------------------------- Ações ---------------------------------- */
 
@@ -85,15 +62,7 @@ function PlaylistsPage({
         const name = newName.trim()
         if (!name) return
 
-        const playlist: Playlist = {
-            id: items.reduce((max, p) => Math.max(max, p.id), 0) + 1,
-            name,
-            owner: "Você",
-            tracks: [],
-        }
-
-        setItems((prev) => [playlist, ...prev])
-        onCreate?.(playlist)
+        onCreate(name)
         setNewName("")
         setCreating(false)
     }
@@ -104,9 +73,8 @@ function PlaylistsPage({
     }
 
     function handleDelete(playlist: Playlist) {
-        setItems((prev) => prev.filter((p) => p.id !== playlist.id))
         setConfirmingId(null)
-        onDelete?.(playlist)
+        onDelete(playlist)
     }
 
     /* ---------------------------------- Render --------------------------------- */
@@ -168,7 +136,7 @@ function PlaylistsPage({
             )}
 
             {/* Filtro */}
-            {items.length > 0 && (
+            {playlists.length > 0 && (
                 <div className="relative w-full sm:max-w-sm">
                     <SearchIcon className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
                     <Input
@@ -192,7 +160,7 @@ function PlaylistsPage({
             )}
 
             {/* Estados vazios */}
-            {items.length === 0 && (
+            {playlists.length === 0 && (
                 <div className="flex flex-col items-center gap-3 py-16 text-center text-white/60">
                     <ListMusic className="h-10 w-10" />
                     <p className="text-sm font-semibold text-white">
@@ -204,7 +172,7 @@ function PlaylistsPage({
                 </div>
             )}
 
-            {items.length > 0 && visible.length === 0 && (
+            {playlists.length > 0 && visible.length === 0 && (
                 <div className="flex flex-col items-center gap-3 py-16 text-center text-white/60">
                     <SearchIcon className="h-10 w-10" />
                     <p className="text-sm">

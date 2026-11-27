@@ -6,18 +6,13 @@ import {
 } from "@/components/ui/carousel"
 
 export interface Music {
-    id: number
+    id: string | number
     title: string
     artist: string
     cover: string
 }
 
-const musics: Music[] = Array.from({ length: 18 }, (_, i) => ({
-    id: i + 1,
-    title: `Música ${i + 1}`,
-    artist: `Artista ${i + 1}`,
-    cover: `https://picsum.photos/seed/music-${i + 1}/300/300`,
-}))
+const musics: Music[] = []
 
 interface MusicCarouselProps {
     title?: string

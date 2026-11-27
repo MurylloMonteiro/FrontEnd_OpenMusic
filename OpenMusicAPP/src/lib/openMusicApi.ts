@@ -18,7 +18,7 @@ export interface AudioStream {
 }
 
 export interface ApiPlaylist { id: number; name: string }
-export interface ApiMusic { id: number; idMusic?: string; name?: string; genere?: string; thumbnail?: string; posTime?: number }
+export interface ApiMusic { id: number; idMusic?: string; name?: string; artist?: string; author?: string; genere?: string; thumbnail?: string; posTime?: number }
 
 export interface RadioStation {
     stationuuid: string
@@ -101,7 +101,7 @@ function thumbnail(item: Record<string, unknown>): string {
             return (last as Record<string, unknown>).url as string
         }
     }
-    return stringField(item, ["thumbnail", "cover", "image", "img"], "https://picsum.photos/seed/openmusic-track/300/300")
+    return stringField(item, ["thumbnail", "cover", "image", "img"], "")
 }
 
 function stringField(item: Record<string, unknown>, keys: string[], fallback: string): string {
@@ -115,17 +115,24 @@ export async function searchMusic(query: string, quantity = 20): Promise<MusicRe
         requestQuantityMusics: quantity,
         artist: "",
     })
-    return records(data).map((item, index) => ({
-        id: stringField(item, ["idMusic", "id", "videoId", "url"], `${index}`),
-        title: stringField(item, ["title", "name", "musicName"], "Música sem título"),
-        artist: stringField(item, ["artist", "author", "channel", "uploader"], "Artista desconhecido"),
-        cover: thumbnail(item),
-        sourceApplication: stringField(item, ["sourceApplication", "source", "application"], "YOUTUBE").toUpperCase(),
-        urlSuffix: stringField(item, ["url_suffix"], ""),
-        viewCount: typeof item.view_count === "number" ? item.view_count
-            : typeof item.viewCount === "number" ? item.viewCount
-                : typeof item.views === "number" ? item.views : undefined,
-    }))
+    return records(data).flatMap(item => {
+        const rawId = [item.idMusic, item.id, item.videoId, item.url].find(value => typeof value === "string" || typeof value === "number")
+        const id = rawId === undefined ? "" : String(rawId)
+        const title = stringField(item, ["title", "name", "musicName"], "")
+        const sourceApplication = stringField(item, ["sourceApplication", "source", "application"], "").toUpperCase()
+        if (!id || !title || !sourceApplication) return []
+        return [{
+            id,
+            title,
+            artist: stringField(item, ["artist", "author", "channel", "uploader"], ""),
+            cover: thumbnail(item),
+            sourceApplication,
+            urlSuffix: stringField(item, ["url_suffix"], ""),
+            viewCount: typeof item.view_count === "number" ? item.view_count
+                : typeof item.viewCount === "number" ? item.viewCount
+                    : typeof item.views === "number" ? item.views : undefined,
+        }]
+    })
 }
 
 export async function createPlaylist(name: string, owner: string): Promise<ApiPlaylist> {
@@ -189,7 +196,7 @@ export async function addMusicToPlaylist(playlistId: number, track: MusicResult)
     let ids: Record<string, number> = {}
     try { ids = JSON.parse(localStorage.getItem(cacheKey) ?? "{}") as Record<string, number> } catch { /* Rebuild a malformed cache. */ }
     const trackKey = `${track.sourceApplication}:${track.id}`
-    let musicId = ids[trackKey]
+    let musicId = track.apiMusicId ?? ids[trackKey]
     if (!Number.isInteger(musicId)) {
         const music = await post<ApiMusic>("/music", {
             name: track.title,
@@ -202,6 +209,7 @@ export async function addMusicToPlaylist(playlistId: number, track: MusicResult)
         ids[trackKey] = musicId
         localStorage.setItem(cacheKey, JSON.stringify(ids))
     }
+    if (!Number.isInteger(musicId)) throw new Error("A API não retornou o identificador da música.")
     await post(`/playlist/${playlistId}/music`, { music_id: musicId })
 }
 

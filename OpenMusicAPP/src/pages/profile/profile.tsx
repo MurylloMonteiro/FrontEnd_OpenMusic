@@ -25,42 +25,6 @@ const MAX_NAME = 40
 const MAX_BIO = 160
 const MAX_AVATAR_MB = 2
 
-const DEMO_PROFILE: UserProfile = {
-    name: "Maria Silva",
-    username: "mariasilva",
-    bio: "Forró no domingo, rock no trânsito e MPB para tudo o resto.",
-    followers: 1280,
-    following: 94,
-}
-
-const DEMO_ARTISTS: TopArtist[] = Array.from({ length: 6 }, (_, i) => ({
-    name: `Artista ${i + 1}`,
-    cover: `https://picsum.photos/seed/music-${i + 1}/300/300`,
-}))
-
-const DEMO_RECENT: Music[] = Array.from({ length: 5 }, (_, i) => ({
-    id: i + 1,
-    title: `Música ${i + 1}`,
-    artist: `Artista ${(i % 6) + 1}`,
-    cover: `https://picsum.photos/seed/music-${i + 1}/300/300`,
-}))
-
-const DEMO_PLAYLISTS: Playlist[] = Array.from({ length: 4 }, (_, p) => ({
-    id: p + 1,
-    name: ["Fim de tarde", "Treino pesado", "Forró de domingo", "Foco total"][p],
-    owner: "Maria Silva",
-    tracks: Array.from({ length: 6 + p * 3 }, (_, i) => {
-        const seed = p * 20 + i + 1
-        return {
-            id: seed,
-            title: `Música ${seed}`,
-            artist: `Artista ${(seed % 6) + 1}`,
-            cover: `https://picsum.photos/seed/music-${seed}/300/300`,
-            duration: 150 + ((seed * 37) % 130),
-        }
-    }),
-}))
-
 /* -------------------------------- Utilitários ----------------------------- */
 
 // "Maria Silva" -> "MS"
@@ -87,10 +51,10 @@ interface ProfilePageProps {
 }
 
 function ProfilePage({
-    profile: initialProfile = DEMO_PROFILE,
-    topArtists = DEMO_ARTISTS,
-    recent = DEMO_RECENT,
-    playlists = DEMO_PLAYLISTS,
+    profile: initialProfile = { name: "", username: "", bio: "", followers: 0, following: 0 },
+    topArtists = [],
+    recent = [],
+    playlists = [],
     onSave,
     onPlay,
     onOpenPlaylist,
