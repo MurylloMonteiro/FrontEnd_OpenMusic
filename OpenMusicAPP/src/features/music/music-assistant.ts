@@ -11,7 +11,18 @@ export interface MusicAssistantResult {
     reply: string
 }
 
-const OLLAMA_URL = (import.meta.env.VITE_OLLAMA_URL ?? "https://llm.openmusic.online").replace(/\/$/, "")
+function resolveOllamaUrl(): string {
+    const configuredUrl = (import.meta.env.VITE_OLLAMA_URL ?? "https://llm.openmusic.online").replace(/\/$/, "")
+    try {
+        const url = new URL(configuredUrl)
+        if (url.hostname === "llm.openmusic.online" && url.protocol === "http:") url.protocol = "https:"
+        return url.toString().replace(/\/$/, "")
+    } catch {
+        return configuredUrl
+    }
+}
+
+const OLLAMA_URL = resolveOllamaUrl()
 const AUDIO_MODEL = import.meta.env.VITE_OLLAMA_AUDIO_MODEL ?? "lfm3-audio:latest"
 const TEXT_MODEL = import.meta.env.VITE_OLLAMA_TEXT_MODEL ?? "qwen3:1.7b"
 
