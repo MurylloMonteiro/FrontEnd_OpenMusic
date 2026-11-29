@@ -1,53 +1,72 @@
-# 🎵 openMusic
+# OpenMusic
 
----
+Aplicação web de descoberta e reprodução de músicas e rádios. O OpenMusic reúne busca de faixas, playlists, biblioteca pessoal, reprodução contínua, estações de rádio ao vivo e um assistente musical com suporte a texto e voz.
 
-## 🚀 Como executar o projeto
+## Funcionalidades
+
+- Descobrir faixas populares e podcasts e pesquisar músicas, artistas e álbuns.
+- Reproduzir faixas com fila e controles de player; guardar favoritos e histórico recente neste navegador.
+- Explorar rádios populares e estações brasileiras, pesquisar estações e ouvir transmissões ao vivo.
+- Criar conta e entrar para acessar biblioteca, playlists sincronizadas com a API, perfil e gerenciamento.
+- Conversar com o assistente musical por texto ou voz na página inicial.
+- Alternar entre tema escuro e claro.
+
+## Tecnologias
+
+- React 19, TypeScript 6 e Vite 8.
+- Tailwind CSS 4 e Lucide React.
+- React Router com `HashRouter`.
+- API OpenMusic para autenticação, catálogo, reprodução, playlists e rádios.
+- Ollama compatível com a API para o assistente musical.
+
+## Requisitos
+
+- Node.js 22 ou mais recente e npm.
+- Acesso à API OpenMusic (`https://api.openmusic.online` por padrão) para os recursos remotos.
+- Para o assistente, acesso a um endpoint Ollama que aceite `https://llm.openmusic.online/v1/chat/completions`.
+
+## Executar localmente
+
+O frontend fica na pasta `OpenMusicAPP/`:
 
 ```bash
-# 1. Clone o repositório
-git clone https://github.com/SEU-USUARIO/openMusic.git
-
-# 2. Acesse a pasta do projeto
 cd OpenMusicAPP
-
-# 3. Instale as dependências
-npm install
-
-# 4. Execute o projeto
-npm start
+npm ci
+npm run dev
 ```
 
-> Ajuste os comandos de acordo com as tecnologias que você usou.
+O Vite informa no terminal o endereço local. O servidor de desenvolvimento escuta em `0.0.0.0`, permitindo acesso por outros dispositivos na rede local.
 
-## Deploy automático
+Para gerar e servir uma compilação local:
 
-O workflow `.github/workflows/deploy.yml` compila a aplicação em `OpenMusicAPP/`
-e envia o conteúdo de `OpenMusicAPP/dist/` por SSH usando um runner self-hosted
-Linux x64 (necessário para acessar IPs privados, como `192.168.x.x`) quando há push na branch
-`main` (também pode ser iniciado manualmente pela aba **Actions**). Configure
-estes secrets no repositório em **Settings → Secrets and variables → Actions**:
+```bash
+npm run build
+npm run preview
+```
 
-| Secret | Valor |
-| --- | --- |
-| `SERVER_HOST` | Host ou IP do servidor |
-| `SERVER_USER` | Usuário SSH |
-| `SERVER_PORT` | Porta SSH (opcional; padrão `22`) |
-| `SERVER_SSH_KEY` | Chave privada SSH de deploy |
-| `SERVER_KNOWN_HOSTS` | Linha de host key do servidor, obtida e conferida por um canal confiável |
-| `SERVER_DIR` | Diretório servido pelo `runtime-git` |
+Também estão disponíveis `npm run lint` (Oxlint) e `npm run build` (verificação TypeScript e compilação Vite).
 
-O usuário remoto precisa poder gravar em `SERVER_DIR` e executar
-`mkdir -p`. O deploy sincroniza os arquivos compilados com `rsync --delete`,
-portanto arquivos extras nesse diretório serão removidos. A configuração assume
-que o `runtime-git` serve diretamente esse diretório. Se ele espera um comando,
-formato de pacote ou caminho diferente, adapte o passo **Deploy build over SSH**
-ao contrato da instalação do servidor.
+## Configuração
 
-## Assistente musical local
+Crie `OpenMusicAPP/.env.local` se precisar substituir os serviços padrão. As variáveis `VITE_*` são incorporadas ao frontend durante a compilação e não devem conter segredos.
 
-O chat da home usa `qwen3:1.7b` para mensagens de texto e `lfm3-audio:latest`
-para mensagens de voz. Instale os dois modelos no Ollama:
+| Variável | Padrão | Descrição |
+| --- | --- | --- |
+| `VITE_OPENMUSIC_API_URL` | `https://api.openmusic.online` | URL base da API OpenMusic. |
+| `VITE_OLLAMA_URL` | `https://llm.openmusic.online` | URL base do Ollama; o app acrescenta `/v1/chat/completions`. |
+| `VITE_OLLAMA_TEXT_MODEL` | `qwen3:1.7b` | Modelo usado para mensagens de texto. |
+| `VITE_OLLAMA_AUDIO_MODEL` | `lfm3-audio:latest` | Modelo usado quando a mensagem inclui áudio. |
+
+Exemplo:
+
+```dotenv
+VITE_OPENMUSIC_API_URL=https://api.openmusic.online
+VITE_OLLAMA_URL=https://llm.openmusic.online
+VITE_OLLAMA_TEXT_MODEL=qwen3:1.7b
+VITE_OLLAMA_AUDIO_MODEL=lfm3-audio:latest
+```
+
+Para servir o assistente com Ollama local, inicie o serviço e baixe os modelos configurados:
 
 ```bash
 ollama serve
@@ -55,28 +74,41 @@ ollama pull qwen3:1.7b
 ollama pull lfm3-audio:latest
 ```
 
-O app usa `https://llm.openmusic.online` por padrão. Para alterar o endereço ou os
-modelos, configure `VITE_OLLAMA_URL`, `VITE_OLLAMA_TEXT_MODEL` e
-`VITE_OLLAMA_AUDIO_MODEL` no ambiente do Vite. A mensagem de voz é convertida
-para WAV mono a 16 kHz e enviada ao endpoint de chat do
-Ollama quando a gravação termina. O serviço precisa aceitar a API compatível com
-OpenAI em `/v1/chat/completions`.
+O host do Ollama precisa aceitar chamadas do domínio do frontend via CORS. A configuração de produção descrita pelo projeto usa a origem `https://openmusic.online`; permita essa origem e os métodos `OPTIONS` e `POST`, além do cabeçalho `Content-Type`, no Ollama e em qualquer proxy intermediário. Para desenvolvimento, ajuste a origem permitida de acordo com o endereço local utilizado. Não exponha o serviço a origens irrestritas.
 
-Configure o Ollama para permitir a origem `https://openmusic.online` em
-`OLLAMA_ORIGINS` e reinicie o serviço. O proxy/Cloudflare também precisa permitir
-o método `OPTIONS` em `/v1/chat/completions` e devolver
-`Access-Control-Allow-Origin: https://openmusic.online` (além de permitir `POST`
-e o cabeçalho `Content-Type`). Não abra o serviço para qualquer origem.
+## Páginas
 
----
+| Caminho | Conteúdo |
+| --- | --- |
+| `/home` | Descoberta, histórico e assistente musical. |
+| `/search` | Busca de músicas e adição a playlists. |
+| `/radio` | Busca e exploração de estações de rádio. |
+| `/player` e `/radio/player` | Players de música e rádio. |
+| `/login` e `/register` | Entrada e criação de conta. |
+| `/library`, `/playlist/:id`, `/profile`, `/account`, `/manage` | Áreas que exigem sessão. |
+| `/settings` | Preferências de tema. |
 
-## 📁 Estrutura de pastas
+O roteamento usa `HashRouter`; URLs públicas incluem `/#/home`, `/#/search` e assim por diante. A sessão é mantida pelo token da API no armazenamento local do navegador. Favoritos, playlists em cache, histórico e tema também usam armazenamento do navegador; a fila e o estado atual de reprodução são mantidos na sessão da aba.
 
+## Estrutura do projeto
+
+```text
+OpenMusicAPP/
+├── public/                  # Ícones e arquivos públicos
+├── src/
+│   ├── features/components/ # Navegação, layouts, cards e players
+│   ├── features/music/      # Reprodução, armazenamento e assistente
+│   ├── lib/                 # Cliente da API e autenticação
+│   ├── pages/               # Telas da aplicação
+│   ├── App.tsx              # Rotas e tema
+│   └── main.tsx             # Inicialização do React
+├── package.json
+└── vite.config.ts
 ```
-openMusic/
-├── src/            # Código-fonte
-├── public/         # Arquivos públicos e imagens
-├── docs/           # Documentação e screenshots
-├── README.md
-└── LICENSE
-```
+
+## Deploy
+
+O workflow `.github/workflows/deploy.yml` compila a aplicação quando há push na branch `main` ou quando iniciado manualmente em **Actions**. Ele usa um runner self-hosted `Linux`/`X64`, Node.js 22 e publica `OpenMusicAPP/dist/` via SSH e `rsync`.
+
+O usuário remoto precisa criar e gravar em `SERVER_DIR`. O comando `rsync --delete` remove arquivos que já existam no diretório de destino e não façam parte da nova compilação. Sirva o conteúdo desse diretório como site estático e configure o domínio/proxy para encaminhar as chamadas de API e do Ollama corretamente.
+
