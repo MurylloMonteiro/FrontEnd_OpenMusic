@@ -1,23 +1,52 @@
 import { findAudioStream, playRadioStation, requestPlayback, type MusicResult, type RadioStation } from "@/lib/openMusicApi"
-import { currentRadioStationKey, currentRadioStreamKey, currentTrackKey, playbackQueueKey, saveRecentRadio, saveRecentTrack, sameTrack, sharedAudio } from "@/features/music/music-storage"
+import {
+    currentRadioStationKey,
+    currentRadioStreamKey,
+    currentTrackKey,
+    playbackQueueKey,
+    playbackStreamKey,
+    sameTrack,
+    saveRecentRadio,
+    saveRecentTrack,
+    sharedAudio,
+} from "@/features/music/music-storage"
 
-export async function startPlayback(track: MusicResult, navigate: (path: string) => void, onError: (message: string) => void, queue: MusicResult[] = [track], queueIndex = Math.max(0, queue.findIndex(item => sameTrack(item, track)))) {
+/**
+ * Solicita o stream de áudio da faixa à API, atualiza a sessão de reprodução,
+ * inicia o elemento `<audio>` compartilhado e navega para `/player`.
+ */
+export async function startPlayback(
+    track: MusicResult,
+    navigate: (path: string) => void,
+    onError: (message: string) => void,
+    queue: MusicResult[] = [track],
+    queueIndex = Math.max(
+        0,
+        queue.findIndex(item => sameTrack(item, track)),
+    ),
+): Promise<void> {
     onError("")
     try {
         const response = await requestPlayback(track)
         const stream = findAudioStream(response)
-        if (!stream) throw new Error("A API não retornou um formato de áudio rr1/rr2 compatível.")
-        sessionStorage.setItem("openmusic:current-track", JSON.stringify(track))
-        sessionStorage.setItem("openmusic:playback", JSON.stringify(stream))
+        if (!stream) {
+            throw new Error("A API não retornou um formato de áudio rr1/rr2 compatível.")
+        }
+
+        sessionStorage.setItem(currentTrackKey, JSON.stringify(track))
+        sessionStorage.setItem(playbackStreamKey, JSON.stringify(stream))
         sessionStorage.setItem(playbackQueueKey, JSON.stringify({ tracks: queue, index: queueIndex }))
         sessionStorage.removeItem(currentRadioStationKey)
         sessionStorage.removeItem(currentRadioStreamKey)
+
         saveRecentTrack(track)
+
         const audio = sharedAudio()
         if (audio) {
             audio.src = stream.url
             void audio.play().catch(() => undefined)
         }
+
         window.dispatchEvent(new Event("openmusic:trackchange"))
         navigate("/player")
     } catch (cause) {
@@ -25,23 +54,45 @@ export async function startPlayback(track: MusicResult, navigate: (path: string)
     }
 }
 
-
-export async function startRadioPlayback(station: RadioStation, navigate: (path: string) => void, onError: (message: string) => void) {
+/**
+ * Resolve uma URL de transmissão HTTPS para a estação escolhida, limpa o estado
+ * anterior de música e abre `/radio/player`.
+ */
+export async function startRadioPlayback(
+    station: RadioStation,
+    navigate: (path: string) => void,
+    onError: (message: string) => void,
+): Promise<void> {
     onError("")
     try {
         let apiStreamUrl = ""
-        try { apiStreamUrl = await playRadioStation(station.stationuuid) } catch { /* Use the secure stream URL supplied with the station when available. */ }
+        try {
+            apiStreamUrl = await playRadioStation(station.stationuuid)
+        } catch {
+            /* Use the secure stream URL supplied with the station when available. */
+        }
+
         const streamUrl = [apiStreamUrl, station.url_resolved, station.url].find(value => {
             if (!value) return false
-            try { return new URL(value).protocol === "https:" } catch { return false }
+            try {
+                return new URL(value).protocol === "https:"
+            } catch {
+                return false
+            }
         })
-        if (!streamUrl) { onError(""); return }
+
+        if (!streamUrl) {
+            onError("Esta estação não possui uma transmissão HTTPS compatível.")
+            return
+        }
+
         const parsed = new URL(streamUrl)
         sessionStorage.removeItem(currentTrackKey)
-        sessionStorage.removeItem("openmusic:playback")
+        sessionStorage.removeItem(playbackStreamKey)
         sessionStorage.removeItem(playbackQueueKey)
         sessionStorage.setItem(currentRadioStationKey, JSON.stringify(station))
         sessionStorage.setItem(currentRadioStreamKey, parsed.toString())
+
         saveRecentRadio(station)
         window.dispatchEvent(new Event("openmusic:trackchange"))
         navigate("/radio/player")

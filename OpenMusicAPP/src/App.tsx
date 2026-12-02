@@ -14,37 +14,57 @@ import PlayerPage from "@/pages/player/player-page"
 import ProfilePage from "@/pages/profile/profile-page"
 import ManagePage from "@/pages/manage/manage"
 
+const THEME_STORAGE_KEY = "openmusic:theme"
+
+function readInitialTheme(): "dark" | "light" {
+    try {
+        return localStorage.getItem(THEME_STORAGE_KEY) === "light" ? "light" : "dark"
+    } catch {
+        return "dark"
+    }
+}
+
+/** Componente raiz que gerencia o tema, o elemento `<audio>` global e o roteamento da aplicação. */
 function App() {
-    const [theme, setTheme] = useState<"dark" | "light">(() => {
-        try { return localStorage.getItem("openmusic:theme") === "light" ? "light" : "dark" }
-        catch { return "dark" }
-    })
+    const [theme, setTheme] = useState<"dark" | "light">(readInitialTheme)
+
     useEffect(() => {
-        try { localStorage.setItem("openmusic:theme", theme) }
-        catch { /* Storage can be unavailable in private browser modes. */ }
+        try {
+            localStorage.setItem(THEME_STORAGE_KEY, theme)
+        } catch {
+            /* Storage can be unavailable in private browser modes. */
+        }
         document.documentElement.dataset.theme = theme
     }, [theme])
 
-    return <div data-theme={theme} className="min-h-[100dvh] bg-[#101010] text-zinc-100">
-        <audio id="openmusic-audio" preload="metadata" className="hidden" aria-hidden="true" />
-        <Routes>
-            <Route path="/" element={<Navigate to="/home" replace />} />
-            <Route path="/login" element={<AuthPage mode="login" />} />
-            <Route path="/register" element={<AuthPage mode="register" />} />
-            <Route path="/home" element={<HomePage />} />
-            <Route path="/search" element={<SearchPage />} />
-            <Route path="/radio" element={<RadioPage />} />
-            <Route path="/radio/player" element={<RadioPlayerPage />} />
-            <Route path="/player" element={<PlayerPage />} />
-            <Route path="/library" element={<RequireAuth><LibraryPage /></RequireAuth>} />
-            <Route path="/playlist/:id" element={<RequireAuth><PlaylistPage /></RequireAuth>} />
-            <Route path="/profile" element={<RequireAuth><ProfilePage /></RequireAuth>} />
-            <Route path="/account" element={<RequireAuth><AccountDetails /></RequireAuth>} />
-            <Route path="/settings" element={<SettingsPage theme={theme} onThemeChange={() => setTheme(value => value === "dark" ? "light" : "dark")} />} />
-            <Route path="/manage" element={<RequireAuth><ManagePage /></RequireAuth>} />
-            <Route path="*" element={<Navigate to="/home" replace />} />
-        </Routes>
-    </div>
+    function toggleTheme() {
+        setTheme(current => (current === "dark" ? "light" : "dark"))
+    }
+
+    return (
+        <div data-theme={theme} className="min-h-[100dvh] bg-[#101010] text-zinc-100">
+            <audio id="openmusic-audio" preload="metadata" className="hidden" aria-hidden="true" />
+            <Routes>
+                <Route path="/" element={<Navigate to="/home" replace />} />
+                <Route path="/login" element={<AuthPage key="login" mode="login" />} />
+                <Route path="/register" element={<AuthPage key="register" mode="register" />} />
+                <Route path="/home" element={<HomePage />} />
+                <Route path="/search" element={<SearchPage />} />
+                <Route path="/radio" element={<RadioPage />} />
+                <Route path="/radio/player" element={<RadioPlayerPage />} />
+                <Route path="/player" element={<PlayerPage />} />
+                <Route path="/settings" element={<SettingsPage theme={theme} onThemeChange={toggleTheme} />} />
+
+                <Route path="/library" element={<RequireAuth><LibraryPage /></RequireAuth>} />
+                <Route path="/playlist/:id" element={<RequireAuth><PlaylistPage /></RequireAuth>} />
+                <Route path="/profile" element={<RequireAuth><ProfilePage /></RequireAuth>} />
+                <Route path="/account" element={<RequireAuth><AccountDetails /></RequireAuth>} />
+                <Route path="/manage" element={<RequireAuth><ManagePage /></RequireAuth>} />
+
+                <Route path="*" element={<Navigate to="/home" replace />} />
+            </Routes>
+        </div>
+    )
 }
 
 export default App

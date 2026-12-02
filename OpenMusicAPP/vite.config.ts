@@ -8,11 +8,13 @@ export default defineConfig({
   server: {
     host: "0.0.0.0",
   },
-  preview: { host: "0.0.0.0" },
+  preview: {
+    host: "0.0.0.0",
+  },
   plugins: [react(), tailwindcss()],
   resolve: {
     alias: {
-      "@": path.resolve(__dirname, "./src"),
+      "@": path.resolve(import.meta.dirname, "./src"),
     },
   },
 })

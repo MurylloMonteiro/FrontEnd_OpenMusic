@@ -1,5 +1,6 @@
 import { getAccessToken } from "@/lib/auth"
 
+/** Faixa musical normalizada retornada pela busca ou pelas playlists. */
 export interface MusicResult {
     id: string
     apiMusicId?: number
@@ -11,15 +12,32 @@ export interface MusicResult {
     viewCount?: number
 }
 
+/** Stream de áudio extraído da resposta de reprodução da API. */
 export interface AudioStream {
     url: string
     mimeType: string
     httpHeaders: Record<string, string>
 }
 
-export interface ApiPlaylist { id: number; name: string }
-export interface ApiMusic { id: number; idMusic?: string; name?: string; artist?: string; author?: string; genere?: string; thumbnail?: string; posTime?: number }
+/** Playlist cadastrada na API OpenMusic. */
+export interface ApiPlaylist {
+    id: number
+    name: string
+}
 
+/** Registro de música armazenado em uma playlist na API OpenMusic. */
+export interface ApiMusic {
+    id: number
+    idMusic?: string
+    name?: string
+    artist?: string
+    author?: string
+    genere?: string
+    thumbnail?: string
+    posTime?: number
+}
+
+/** Estação de rádio retornada pelos endpoints de rádio da API. */
 export interface RadioStation {
     stationuuid: string
     name: string
@@ -35,23 +53,33 @@ export interface RadioStation {
     votes?: number
 }
 
+const API_URL = (import.meta.env.VITE_OPENMUSIC_API_URL ?? "https://api.openmusic.online").replace(/\/$/, "")
+const API_MUSIC_IDS_CACHE_KEY = "openmusic:api-music-ids"
+
+/** Verifica se a estação possui pelo menos uma URL de transmissão HTTPS válida. */
 export function hasHttpsStream(station: RadioStation): boolean {
     return [station.url_resolved, station.url].some(value => {
         if (!value) return false
-        try { return new URL(value).protocol === "https:" } catch { return false }
+        try {
+            return new URL(value).protocol === "https:"
+        } catch {
+            return false
+        }
     })
 }
 
-function withSecureFavicon(station: RadioStation): RadioStation {
+/** Remove favicons que não utilizam HTTPS para evitar conteúdo misto no navegador. */
+export function withSecureFavicon(station: RadioStation): RadioStation {
     if (!station.favicon) return station
     try {
         if (new URL(station.favicon).protocol === "https:") return station
-    } catch { /* Ignore malformed icon URLs. */ }
+    } catch {
+        /* Ignore malformed icon URLs. */
+    }
     return { ...station, favicon: undefined }
 }
 
-const API_URL = (import.meta.env.VITE_OPENMUSIC_API_URL ?? "https://api.openmusic.online").replace(/\/$/, "")
-
+/** Extrai a mensagem de erro mais informativa de uma resposta HTTP da API. */
 async function responseError(response: Response, fallback: string): Promise<Error> {
     try {
         const payload: unknown = await response.json()
@@ -60,59 +88,87 @@ async function responseError(response: Response, fallback: string): Promise<Erro
             if (typeof body.detail === "string" && body.detail) return new Error(body.detail)
             if (typeof body.message === "string" && body.message) return new Error(body.message)
         }
-    } catch { /* Use a local message when the server response has no JSON body. */ }
+    } catch {
+        /* Use a local message when the server response has no JSON body. */
+    }
     return new Error(fallback)
 }
 
-async function post<T>(path: string, body: unknown): Promise<T> {
+/** Executa chamadas HTTP autenticadas (quando há token) contra a API OpenMusic. */
+async function apiFetch(path: string, init: RequestInit, fallbackError: string): Promise<Response> {
     const accessToken = getAccessToken()
+    const headers = new Headers(init.headers)
+    if (accessToken) {
+        headers.set("Authorization", `Bearer ${accessToken}`)
+    }
+
     let response: Response
     try {
-        response = await fetch(`${API_URL}${path}`, {
-            method: "POST",
-            headers: {
-                "Content-Type": "application/json",
-                ...(accessToken ? { Authorization: `Bearer ${accessToken}` } : {}),
-            },
-            body: JSON.stringify(body),
-        })
+        response = await fetch(`${API_URL}${path}`, { ...init, headers })
     } catch {
         throw new Error("Não foi possível conectar ao serviço. Tente novamente.")
     }
-    if (response.status === 401) throw new Error("Sua sessão expirou. Entre novamente.")
-    if (!response.ok) throw await responseError(response, "Não foi possível concluir a solicitação. Tente novamente.")
-    try { return await response.json() as T }
-    catch { throw new Error("O serviço retornou uma resposta inválida. Tente novamente.") }
+
+    if (response.status === 401) {
+        throw new Error("Sua sessão expirou. Entre novamente.")
+    }
+    if (!response.ok) {
+        throw await responseError(response, fallbackError)
+    }
+
+    return response
 }
 
 async function get<T>(path: string): Promise<T> {
-    const accessToken = getAccessToken()
-    let response: Response
+    const response = await apiFetch(path, { method: "GET" }, "Não foi possível carregar os dados. Tente novamente.")
     try {
-        response = await fetch(`${API_URL}${path}`, {
-            headers: accessToken ? { Authorization: `Bearer ${accessToken}` } : {},
-        })
+        return (await response.json()) as T
     } catch {
-        throw new Error("Não foi possível conectar ao serviço. Tente novamente.")
+        throw new Error("O serviço retornou uma resposta inválida. Tente novamente.")
     }
-    if (response.status === 401) throw new Error("Sua sessão expirou. Entre novamente.")
-    if (!response.ok) throw await responseError(response, "Não foi possível carregar os dados. Tente novamente.")
-    try { return await response.json() as T }
-    catch { throw new Error("O serviço retornou uma resposta inválida. Tente novamente.") }
 }
 
-function records(data: unknown): Record<string, unknown>[] {
-    if (Array.isArray(data)) return data.filter((item): item is Record<string, unknown> => !!item && typeof item === "object")
+async function post<T>(path: string, body: unknown): Promise<T> {
+    const response = await apiFetch(
+        path,
+        {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(body),
+        },
+        "Não foi possível concluir a solicitação. Tente novamente.",
+    )
+    try {
+        return (await response.json()) as T
+    } catch {
+        throw new Error("O serviço retornou uma resposta inválida. Tente novamente.")
+    }
+}
+
+/** Extrai uma lista de objetos planos de diferentes formatos de resposta da API. */
+function extractRecords(data: unknown): Record<string, unknown>[] {
+    if (Array.isArray(data)) {
+        return data.filter((item): item is Record<string, unknown> => Boolean(item) && typeof item === "object")
+    }
     if (data && typeof data === "object") {
         const object = data as Record<string, unknown>
         for (const key of ["results", "musics", "music", "tracks", "items", "data"]) {
-            if (Array.isArray(object[key])) return records(object[key])
+            if (Array.isArray(object[key])) return extractRecords(object[key])
         }
     }
     return []
 }
 
-function thumbnail(item: Record<string, unknown>): string {
+function readStringField(item: Record<string, unknown>, keys: string[], fallback: string): string {
+    for (const key of keys) {
+        if (typeof item[key] === "string" && item[key]) {
+            return item[key] as string
+        }
+    }
+    return fallback
+}
+
+function extractThumbnail(item: Record<string, unknown>): string {
     const images = item.thumbnails
     if (Array.isArray(images)) {
         const last = images.at(-1)
@@ -121,114 +177,164 @@ function thumbnail(item: Record<string, unknown>): string {
             return (last as Record<string, unknown>).url as string
         }
     }
-    return stringField(item, ["thumbnail", "cover", "image", "img"], "")
+    return readStringField(item, ["thumbnail", "cover", "image", "img"], "")
 }
 
-function stringField(item: Record<string, unknown>, keys: string[], fallback: string): string {
-    for (const key of keys) if (typeof item[key] === "string" && item[key]) return item[key] as string
-    return fallback
+function extractViewCount(item: Record<string, unknown>): number | undefined {
+    for (const key of ["view_count", "viewCount", "views"]) {
+        if (typeof item[key] === "number") return item[key] as number
+    }
+    return undefined
 }
 
+/** Busca faixas musicais e podcasts na API OpenMusic. */
 export async function searchMusic(query: string, quantity = 20): Promise<MusicResult[]> {
     const data = await post<unknown>("/search", {
         searchContent: query,
         requestQuantityMusics: quantity,
         artist: "",
     })
-    return records(data).flatMap(item => {
-        const rawId = [item.idMusic, item.id, item.videoId, item.url].find(value => typeof value === "string" || typeof value === "number")
+
+    return extractRecords(data).flatMap(item => {
+        const rawId = [item.idMusic, item.id, item.videoId, item.url].find(
+            value => typeof value === "string" || typeof value === "number",
+        )
         const id = rawId === undefined ? "" : String(rawId)
-        const title = stringField(item, ["title", "name", "musicName"], "")
+        const title = readStringField(item, ["title", "name", "musicName"], "")
+
         // MainAPI currently delegates search to a YouTube-only scraper, whose
         // response has no sourceApplication field. Treat it as YouTube until
         // the API returns an explicit provider.
-        const sourceApplication = stringField(item, ["sourceApplication", "source", "application"], "YOUTUBE").toUpperCase()
+        const sourceApplication = readStringField(item, ["sourceApplication", "source", "application"], "YOUTUBE").toUpperCase()
         if (!id || !title) return []
-        return [{
-            id,
-            title,
-            artist: stringField(item, ["artist", "author", "channel", "uploader"], ""),
-            cover: thumbnail(item),
-            sourceApplication,
-            urlSuffix: stringField(item, ["url_suffix"], ""),
-            viewCount: typeof item.view_count === "number" ? item.view_count
-                : typeof item.viewCount === "number" ? item.viewCount
-                    : typeof item.views === "number" ? item.views : undefined,
-        }]
+
+        return [
+            {
+                id,
+                title,
+                artist: readStringField(item, ["artist", "author", "channel", "uploader"], ""),
+                cover: extractThumbnail(item),
+                sourceApplication,
+                urlSuffix: readStringField(item, ["url_suffix"], ""),
+                viewCount: extractViewCount(item),
+            },
+        ]
     })
 }
 
+/** Cria uma nova playlist privada na conta do usuário autenticado. */
 export async function createPlaylist(name: string, owner: string): Promise<ApiPlaylist> {
     return post<ApiPlaylist>("/playlist", {
-        name, isPrivate: true, genere: "Geral", thumbnail: "", nameUserCreate: owner || "Usuário",
+        name,
+        isPrivate: true,
+        genere: "Geral",
+        thumbnail: "",
+        nameUserCreate: owner || "Usuário",
     })
 }
 
+/** Lista todas as playlists do usuário autenticado. */
 export async function getPlaylists(): Promise<ApiPlaylist[]> {
     return get<ApiPlaylist[]>("/playlist")
 }
 
+/** Lista as músicas pertencentes a uma playlist específica. */
 export async function getPlaylistMusics(playlistId: number): Promise<ApiMusic[]> {
     return get<ApiMusic[]>(`/playlist/${playlistId}/music`)
 }
 
+/** Remove uma música de uma playlist no servidor. */
 export async function removeMusicFromPlaylist(playlistId: number, musicId: number): Promise<void> {
-    const accessToken = getAccessToken()
-    let response: Response
-    try {
-        response = await fetch(`${API_URL}/playlist/${playlistId}/music/${musicId}`, {
-            method: "DELETE",
-            headers: accessToken ? { Authorization: `Bearer ${accessToken}` } : {},
-        })
-    } catch {
-        throw new Error("Não foi possível conectar ao serviço. Tente novamente.")
-    }
-    if (response.status === 401) throw new Error("Sua sessão expirou. Entre novamente.")
-    if (!response.ok) throw await responseError(response, "Não foi possível remover a música. Tente novamente.")
+    await apiFetch(
+        `/playlist/${playlistId}/music/${musicId}`,
+        { method: "DELETE" },
+        "Não foi possível remover a música. Tente novamente.",
+    )
 }
 
+function normalizeStations(stations: RadioStation[]): RadioStation[] {
+    return stations.filter(hasHttpsStream).map(withSecureFavicon)
+}
+
+/** Lista as estações de rádio mais populares com stream HTTPS. */
 export async function getTopRadioStations(limit = 30): Promise<RadioStation[]> {
-    return (await get<RadioStation[]>(`/radio/stations/top?limit=${limit}`)).filter(hasHttpsStream).map(withSecureFavicon)
+    return normalizeStations(await get<RadioStation[]>(`/radio/stations/top?limit=${limit}`))
 }
 
+/** Lista as estações de rádio brasileiras ordenadas por votos. */
 export async function getBrazilRadioStations(limit = 30): Promise<RadioStation[]> {
-    const params = new URLSearchParams({ countrycode: "BR", hidebroken: "true", order: "votes", reverse: "true", limit: String(limit) })
-    return (await get<RadioStation[]>(`/radio/stations?${params.toString()}`)).filter(hasHttpsStream).map(withSecureFavicon)
+    const params = new URLSearchParams({
+        countrycode: "BR",
+        hidebroken: "true",
+        order: "votes",
+        reverse: "true",
+        limit: String(limit),
+    })
+    return normalizeStations(await get<RadioStation[]>(`/radio/stations?${params.toString()}`))
 }
 
+/** Pesquisa estações de rádio por nome. */
 export async function searchRadioStations(name: string, limit = 50): Promise<RadioStation[]> {
-    const params = new URLSearchParams({ limit: String(limit), hidebroken: "true", order: "votes", reverse: "true" })
-    if (name.trim()) params.set("name", name.trim())
-    return (await get<RadioStation[]>(`/radio/stations?${params.toString()}`)).filter(hasHttpsStream).map(withSecureFavicon)
+    const params = new URLSearchParams({
+        limit: String(limit),
+        hidebroken: "true",
+        order: "votes",
+        reverse: "true",
+    })
+    if (name.trim()) {
+        params.set("name", name.trim())
+    }
+    return normalizeStations(await get<RadioStation[]>(`/radio/stations?${params.toString()}`))
 }
 
-export async function searchRadioStationsByCriteria(criteria: { name?: string; tag?: string; country?: string; language?: string }, limit = 50): Promise<RadioStation[]> {
-    const params = new URLSearchParams({ limit: String(limit), hidebroken: "true", order: "votes", reverse: "true" })
+/** Pesquisa estações de rádio combinando nome, gênero (tag), país e idioma. */
+export async function searchRadioStationsByCriteria(
+    criteria: { name?: string; tag?: string; country?: string; language?: string },
+    limit = 50,
+): Promise<RadioStation[]> {
+    const params = new URLSearchParams({
+        limit: String(limit),
+        hidebroken: "true",
+        order: "votes",
+        reverse: "true",
+    })
     for (const field of ["name", "tag", "country", "language"] as const) {
         const value = criteria[field]?.trim()
         if (value) params.set(field, value)
     }
-    return (await get<RadioStation[]>(`/radio/stations?${params.toString()}`)).filter(hasHttpsStream).map(withSecureFavicon)
+    return normalizeStations(await get<RadioStation[]>(`/radio/stations?${params.toString()}`))
 }
 
+/** Solicita à API o link de reprodução ao vivo de uma estação de rádio. */
 export async function playRadioStation(stationUuid: string): Promise<string> {
     const result = await post<unknown>(`/radio/stations/${encodeURIComponent(stationUuid)}/play`, {})
     if (typeof result === "string") return result
     if (result && typeof result === "object") {
         const payload = result as Record<string, unknown>
         for (const key of ["url", "url_resolved", "streamUrl", "stream_url"]) {
-            if (typeof payload[key] === "string" && payload[key]) return payload[key] as string
+            if (typeof payload[key] === "string" && payload[key]) {
+                return payload[key] as string
+            }
         }
     }
     throw new Error("A API não retornou o endereço de transmissão da rádio.")
 }
 
-export async function addMusicToPlaylist(playlistId: number, track: MusicResult): Promise<void> {
-    const cacheKey = "openmusic:api-music-ids"
+/**
+ * Cadastra a música na API (caso ainda não exista no cache local) e a vincula à playlist.
+ * Retorna o `apiMusicId` atribuído pelo servidor.
+ */
+export async function addMusicToPlaylist(playlistId: number, track: MusicResult): Promise<number> {
     let ids: Record<string, number> = {}
-    try { ids = JSON.parse(localStorage.getItem(cacheKey) ?? "{}") as Record<string, number> } catch { /* Rebuild a malformed cache. */ }
+    try {
+        ids = JSON.parse(localStorage.getItem(API_MUSIC_IDS_CACHE_KEY) ?? "{}") as Record<string, number>
+    } catch {
+        /* Rebuild a malformed cache. */
+    }
+
     const trackKey = `${track.sourceApplication}:${track.id}`
     let musicId = track.apiMusicId ?? ids[trackKey]
+
     if (!Number.isInteger(musicId)) {
         const music = await post<ApiMusic>("/music", {
             name: track.title,
@@ -239,12 +345,18 @@ export async function addMusicToPlaylist(playlistId: number, track: MusicResult)
         })
         musicId = music.id
         ids[trackKey] = musicId
-        localStorage.setItem(cacheKey, JSON.stringify(ids))
+        localStorage.setItem(API_MUSIC_IDS_CACHE_KEY, JSON.stringify(ids))
     }
-    if (!Number.isInteger(musicId)) throw new Error("A API não retornou o identificador da música.")
+
+    if (!Number.isInteger(musicId)) {
+        throw new Error("A API não retornou o identificador da música.")
+    }
+
     await post(`/playlist/${playlistId}/music`, { music_id: musicId })
+    return musicId
 }
 
+/** Solicita à API os dados de stream para reproduzir uma faixa. */
 export async function requestPlayback(track: MusicResult): Promise<unknown> {
     return post<unknown>("/play", {
         idMusicContent: track.id,
@@ -252,6 +364,10 @@ export async function requestPlayback(track: MusicResult): Promise<unknown> {
     })
 }
 
+/**
+ * Percorre a árvore de resposta de `/play` em busca do melhor stream apenas de áudio
+ * hospedado em servidores `rr*`, priorizando `m4a`, maior qualidade e maior bitrate (`abr`).
+ */
 export function findAudioStream(response: unknown): AudioStream | null {
     const pending: unknown[] = [response]
     const visited = new WeakSet<object>()
@@ -265,7 +381,9 @@ export function findAudioStream(response: unknown): AudioStream | null {
         inspected += 1
 
         if (Array.isArray(value)) {
-            for (let index = value.length - 1; index >= 0; index -= 1) pending.push(value[index])
+            for (let index = value.length - 1; index >= 0; index -= 1) {
+                pending.push(value[index])
+            }
             continue
         }
 
@@ -273,15 +391,20 @@ export function findAudioStream(response: unknown): AudioStream | null {
         if (typeof format.url === "string" && format.vcodec === "none" && format.acodec !== "none") {
             try {
                 const url = new URL(format.url)
-                const host = url.hostname.toLowerCase()
-                if (host.startsWith("rr")) {
+                if (url.hostname.toLowerCase().startsWith("rr")) {
                     const ext = typeof format.ext === "string" ? format.ext.toLowerCase() : ""
                     const mimeType = ext === "webm" ? "audio/webm" : "audio/mp4"
-                    const httpHeaders = format.http_headers && typeof format.http_headers === "object"
-                        ? Object.fromEntries(Object.entries(format.http_headers).filter((entry): entry is [string, string] => typeof entry[1] === "string"))
-                        : {}
+                    const httpHeaders =
+                        format.http_headers && typeof format.http_headers === "object"
+                            ? Object.fromEntries(
+                                  Object.entries(format.http_headers).filter(
+                                      (entry): entry is [string, string] => typeof entry[1] === "string",
+                                  ),
+                              )
+                            : {}
                     const quality = typeof format.quality === "number" ? format.quality : 0
                     const abr = typeof format.abr === "number" ? format.abr : 0
+
                     candidates.push({
                         stream: { url: format.url, mimeType, httpHeaders },
                         score: (ext === "m4a" ? 1000 : 0) + quality * 10 + abr / 1000,
