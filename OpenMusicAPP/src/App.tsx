@@ -16,6 +16,8 @@ import ManagePage from "@/pages/manage/manage"
 
 const THEME_STORAGE_KEY = "openmusic:theme"
 
+//a
+
 function readInitialTheme(): "dark" | "light" {
     try {
         return localStorage.getItem(THEME_STORAGE_KEY) === "light" ? "light" : "dark"
