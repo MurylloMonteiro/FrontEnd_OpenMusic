@@ -139,17 +139,16 @@ export async function askMusicAssistant(input: {
             }),
         })
     } catch {
-        throw new Error(`Não consegui conectar ao Ollama em ${OLLAMA_URL}. Verifique a conexão e se o serviço está disponível.`)
+        throw new Error("Não foi possível responder agora. Tente novamente.")
     }
 
     if (!response.ok) {
-        const detail = await response.text().catch(() => "")
-        throw new Error(detail || `O Ollama respondeu com erro (${response.status}).`)
+        throw new Error("Não foi possível responder agora. Tente novamente.")
     }
 
     const payload: unknown = await response.json()
     if (!payload || typeof payload !== "object") {
-        throw new Error("O Ollama retornou uma resposta inválida.")
+        throw new Error("Não foi possível responder agora. Tente novamente.")
     }
 
     const choices = (payload as Record<string, unknown>).choices
@@ -157,7 +156,7 @@ export async function askMusicAssistant(input: {
     const message = first && typeof first === "object" ? (first as Record<string, unknown>).message : null
     const content = message && typeof message === "object" ? (message as Record<string, unknown>).content : null
     if (typeof content !== "string") {
-        throw new Error("O Ollama não retornou texto para esta mensagem.")
+        throw new Error("Não foi possível responder agora. Tente novamente.")
     }
 
     return parseAssistantResult(parseJson(content))

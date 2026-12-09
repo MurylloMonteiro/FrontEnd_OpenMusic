@@ -79,14 +79,28 @@ export function withSecureFavicon(station: RadioStation): RadioStation {
     return { ...station, favicon: undefined }
 }
 
-/** Extrai a mensagem de erro mais informativa de uma resposta HTTP da API. */
+const SAFE_ERROR_MESSAGES: Record<string, string> = {
+    BAD_REQUEST: "Confira os dados e tente novamente.",
+    UNAUTHORIZED: "Entre novamente para continuar.",
+    FORBIDDEN: "Você não tem permissão para esta ação.",
+    NOT_FOUND: "O conteúdo solicitado não foi encontrado.",
+    CONFLICT: "Não foi possível concluir esta ação.",
+    VALIDATION_ERROR: "Confira os dados enviados.",
+    UPSTREAM_ERROR: "Não foi possível concluir agora. Tente novamente.",
+    SERVICE_UNAVAILABLE: "Serviço indisponível. Tente novamente.",
+    UPSTREAM_TIMEOUT: "A solicitação demorou demais. Tente novamente.",
+    INTERNAL_ERROR: "Ocorreu um erro. Tente novamente mais tarde.",
+    REQUEST_ERROR: "Não foi possível concluir a solicitação.",
+}
+
+/** Converte erros da API em mensagens curtas, sem exibir detalhes internos. */
 async function responseError(response: Response, fallback: string): Promise<Error> {
     try {
         const payload: unknown = await response.json()
         if (payload && typeof payload === "object") {
-            const body = payload as Record<string, unknown>
-            if (typeof body.detail === "string" && body.detail) return new Error(body.detail)
-            if (typeof body.message === "string" && body.message) return new Error(body.message)
+            const body = payload as { error?: { code?: unknown } }
+            const code = body.error?.code
+            if (typeof code === "string" && SAFE_ERROR_MESSAGES[code]) return new Error(SAFE_ERROR_MESSAGES[code])
         }
     } catch {
         /* Use a local message when the server response has no JSON body. */
@@ -109,10 +123,8 @@ async function apiFetch(path: string, init: RequestInit, fallbackError: string):
         throw new Error("Não foi possível conectar ao serviço. Tente novamente.")
     }
 
-    if (response.status === 401) {
-        throw new Error("Sua sessão expirou. Entre novamente.")
-    }
     if (!response.ok) {
+        if (response.status === 401) throw new Error("Sua sessão expirou. Entre novamente.")
         throw await responseError(response, fallbackError)
     }
 

@@ -1,5 +1,18 @@
 const API_URL = (import.meta.env.VITE_OPENMUSIC_API_URL ?? "https://api.openmusic.online").replace(/\/$/, "")
 const TOKEN_KEY = "openmusic:auth-token"
+const SAFE_AUTH_ERRORS: Record<string, string> = {
+    BAD_REQUEST: "Confira os dados e tente novamente.",
+    UNAUTHORIZED: "E-mail ou senha incorretos.",
+    FORBIDDEN: "Você não tem permissão para esta ação.",
+    NOT_FOUND: "O conteúdo solicitado não foi encontrado.",
+    CONFLICT: "Não foi possível concluir esta ação.",
+    VALIDATION_ERROR: "Confira os dados enviados.",
+    UPSTREAM_ERROR: "Não foi possível concluir agora. Tente novamente.",
+    SERVICE_UNAVAILABLE: "Serviço indisponível. Tente novamente.",
+    UPSTREAM_TIMEOUT: "A solicitação demorou demais. Tente novamente.",
+    INTERNAL_ERROR: "Ocorreu um erro. Tente novamente mais tarde.",
+    REQUEST_ERROR: "Não foi possível concluir a solicitação.",
+}
 
 /** Dados básicos do usuário autenticado retornados pela API OpenMusic. */
 export interface AuthUser {
@@ -49,8 +62,21 @@ async function request(path: string, init: RequestInit = {}, authenticated = fal
     }
 
     if (!response.ok) {
+        let apiCode = ""
+        try {
+            const payload: unknown = await response.clone().json()
+            if (payload && typeof payload === "object") {
+                const error = (payload as { error?: { code?: unknown } }).error
+                if (typeof error?.code === "string") apiCode = error.code
+            }
+        } catch {
+            // Fall back to the HTTP status when no structured API error is present.
+        }
         if (path === "/auth" && (response.status === 401 || response.status === 403)) {
             throw new Error("E-mail ou senha incorretos.")
+        }
+        if (path === "/auth" && response.status === 400) {
+            throw new Error("Código inválido ou expirado. Solicite outro código e tente novamente.")
         }
         if (response.status === 401) {
             throw new Error("Sua sessão expirou. Entre novamente.")
@@ -58,6 +84,7 @@ async function request(path: string, init: RequestInit = {}, authenticated = fal
         if (response.status === 403) {
             throw new Error("Você não tem permissão para esta ação.")
         }
+        if (SAFE_AUTH_ERRORS[apiCode]) throw new Error(SAFE_AUTH_ERRORS[apiCode])
         throw new Error("Não foi possível concluir a solicitação. Confira os dados e tente novamente.")
     }
 
@@ -77,6 +104,27 @@ export async function login(email: string, password: string): Promise<void> {
     }
 
     localStorage.setItem(TOKEN_KEY, jwt)
+}
+
+/** Solicita à API um código de recuperação para o e-mail informado. */
+export async function requestPasswordRecovery(email: string): Promise<void> {
+    await request("/auth/recovery", {
+        method: "POST",
+        body: JSON.stringify({ mail: email }),
+    })
+}
+
+/** Define uma nova senha usando o código enviado por e-mail. */
+export async function resetPassword(email: string, code: string, newPassword: string): Promise<void> {
+    const parsedCode = Number(code)
+    if (!Number.isInteger(parsedCode)) {
+        throw new Error("Informe o código recebido por e-mail.")
+    }
+
+    await request("/auth", {
+        method: "PUT",
+        body: JSON.stringify({ mail: email, code: parsedCode, newPassword }),
+    })
 }
 
 /** Cria uma nova conta de usuário na API OpenMusic. */
