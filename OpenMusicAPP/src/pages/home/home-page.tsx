@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react"
 import { useNavigate } from "react-router-dom"
 import { Radio } from "lucide-react"
+import { getCurrentUser } from "@/lib/auth"
 import { searchMusic, type MusicResult, type RadioStation } from "@/lib/openMusicApi"
 import { topMusicFromResults } from "@/features/music/music-assistant"
 import { loadRecentRadios, loadRecentTracks } from "@/features/music/music-storage"
@@ -18,6 +19,7 @@ export function HomePage() {
     const [homePodcasts, setHomePodcasts] = useState<MusicResult[]>([])
     const [recentTracks, setRecentTracks] = useState<MusicResult[]>(loadRecentTracks)
     const [recentRadios, setRecentRadios] = useState<RadioStation[]>(loadRecentRadios)
+    const [userName, setUserName] = useState("")
     const [loading, setLoading] = useState(true)
     const [error, setError] = useState("")
     const [playError, setPlayError] = useState("")
@@ -31,6 +33,21 @@ export function HomePage() {
         return () => {
             window.removeEventListener("openmusic:recent-tracks-change", syncRecentTracks)
             window.removeEventListener("openmusic:recent-radios-change", syncRecentRadios)
+        }
+    }, [])
+
+    useEffect(() => {
+        let active = true
+        getCurrentUser()
+            .then(user => {
+                if (active) setUserName(user.name)
+            })
+            .catch(() => {
+                if (active) setUserName("")
+            })
+
+        return () => {
+            active = false
         }
     }, [])
 
@@ -67,6 +84,8 @@ export function HomePage() {
         }
     }, [])
 
+    const initials = userName.trim().split(/\s+/).slice(0, 2).map(part => part[0]).join("").toUpperCase() || "…"
+
     return (
         <MusicLayout>
             <div className="mb-7 flex min-w-0 items-end justify-between gap-3">
@@ -83,7 +102,7 @@ export function HomePage() {
                     aria-label="Seu perfil"
                     className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-[var(--app-border)] bg-[var(--app-surface-1)] text-xs font-bold text-[var(--app-accent-text)]"
                 >
-                    <span>OM</span>
+                    <span>{initials}</span>
                 </button>
             </div>
 
