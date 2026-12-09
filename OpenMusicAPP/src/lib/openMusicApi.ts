@@ -400,12 +400,26 @@ export function findAudioStream(response: unknown): AudioStream | null {
         }
 
         const format = value as Record<string, unknown>
-        if (typeof format.url === "string" && format.vcodec === "none" && format.acodec !== "none") {
+        const hasExplicitAudioOnlyCodecs = format.vcodec === "none" && format.acodec !== "none"
+        // The scraping service may return a privacy-preserving summary with only
+        // `url` and `ext`, rather than yt-dlp's full format metadata.
+        const hasSummarizedAudioUrl =
+            typeof format.url === "string" &&
+            typeof format.ext === "string" &&
+            format.vcodec === undefined &&
+            format.acodec === undefined
+
+        if (typeof format.url === "string" && (hasExplicitAudioOnlyCodecs || hasSummarizedAudioUrl)) {
             try {
                 const url = new URL(format.url)
-                if (url.hostname.toLowerCase().startsWith("rr")) {
+                if (url.protocol === "https:" && url.hostname.toLowerCase().startsWith("rr")) {
                     const ext = typeof format.ext === "string" ? format.ext.toLowerCase() : ""
-                    const mimeType = ext === "webm" ? "audio/webm" : "audio/mp4"
+                    const mimeType =
+                        ext === "webm" || ext === "opus" || ext === "ogg"
+                            ? "audio/webm"
+                            : ext === "mp3"
+                              ? "audio/mpeg"
+                              : "audio/mp4"
                     const httpHeaders =
                         format.http_headers && typeof format.http_headers === "object"
                             ? Object.fromEntries(

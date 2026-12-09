@@ -46,7 +46,7 @@ export async function startPlayback(
         const response = await requestPlayback(track)
         const stream = findAudioStream(response)
         if (!stream) {
-            throw new Error("A API não retornou um formato de áudio rr1/rr2 compatível.")
+            throw new Error("Não foi possível reproduzir esta faixa.")
         }
 
         sessionStorage.setItem(currentTrackKey, JSON.stringify(track))
