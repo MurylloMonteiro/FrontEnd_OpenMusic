@@ -17,17 +17,19 @@ export const recentTracksKey = "openmusic:recent-tracks"
 export const recentRadiosKey = "openmusic:recent-radios"
 export const playlistsKey = "openmusic:playlists"
 export const favoritesKey = "openmusic:favorites"
+export const lastTrackKey = "openmusic:last-track"
+export const playbackPositionKey = "openmusic:playback-position"
 
 /** Temas rápidos exibidos na tela de busca. */
 export const searchThemes = [
-    { name: "Pop", color: "from-pink-500 to-rose-600" },
-    { name: "Rock", color: "from-red-500 to-orange-600" },
-    { name: "Sertanejo", color: "from-amber-500 to-yellow-600" },
-    { name: "Funk", color: "from-fuchsia-500 to-purple-600" },
-    { name: "Forró", color: "from-orange-500 to-amber-600" },
-    { name: "Hip Hop", color: "from-slate-500 to-zinc-700" },
-    { name: "Eletrônica", color: "from-cyan-500 to-blue-600" },
-    { name: "MPB", color: "from-emerald-500 to-teal-600" },
+    { name: "Pop", color: "from-[#29201b] to-[#171615]" },
+    { name: "Rock", color: "from-[#29201b] to-[#171615]" },
+    { name: "Sertanejo", color: "from-[#29201b] to-[#171615]" },
+    { name: "Funk", color: "from-[#29201b] to-[#171615]" },
+    { name: "Forró", color: "from-[#29201b] to-[#171615]" },
+    { name: "Hip Hop", color: "from-[#29201b] to-[#171615]" },
+    { name: "Eletrônica", color: "from-[#29201b] to-[#171615]" },
+    { name: "MPB", color: "from-[#29201b] to-[#171615]" },
 ]
 
 /** Playlist armazenada localmente (sincronizada ou em cache). */

@@ -1,46 +1,46 @@
-import { useNavigate } from "react-router-dom"
-import { ArrowLeft } from "lucide-react"
-import { AuthFrame } from "@/features/components/auth-frame"
+import { Check, Moon, Sun } from "lucide-react"
+import { MusicLayout } from "@/features/components/music-layout"
 
 interface SettingsPageProps {
     theme: "dark" | "light"
-    onThemeChange: () => void
+    onThemeChange: (theme: "dark" | "light") => void
 }
 
-/** Tela de preferências visuais do aplicativo (alternância entre tema escuro e claro). */
+/** Preferências de aparência do aplicativo. */
 export function SettingsPage({ theme, onThemeChange }: SettingsPageProps) {
-    const navigate = useNavigate()
-
     return (
-        <AuthFrame>
-            <div className="mb-6 flex items-center gap-3">
-                <button
-                    onClick={() => navigate(-1)}
-                    aria-label="Voltar"
-                    className="rounded-full p-2 text-zinc-400 hover:bg-white/10"
-                >
-                    <ArrowLeft size={18} />
-                </button>
-                <h1 className="text-xl font-bold">Configurações</h1>
+        <MusicLayout>
+            <div className="mx-auto max-w-3xl">
+                <header className="mb-8">
+                    <p className="mb-2 text-[11px] font-semibold uppercase tracking-[.22em] text-[var(--app-accent-text)]">Preferências</p>
+                    <h1 className="text-3xl font-bold tracking-tight sm:text-4xl">Aparência</h1>
+                    <p className="mt-2 text-sm text-[var(--app-text-muted)]">Escolha como o OpenMusic aparece no seu dispositivo.</p>
+                </header>
+
+                <section aria-labelledby="theme-title" className="rounded-2xl border border-[var(--app-border)] bg-[var(--app-surface-1)] p-5 sm:p-6">
+                    <div className="mb-5">
+                        <h2 id="theme-title" className="text-sm font-semibold">Tema do aplicativo</h2>
+                        <p className="mt-1 text-xs text-[var(--app-text-muted)]">Sua escolha fica salva neste dispositivo.</p>
+                    </div>
+                    <div role="radiogroup" aria-label="Tema do aplicativo" className="grid gap-3 sm:grid-cols-2">
+                        {([
+                            { value: "dark", label: "Escuro", detail: "Preto e laranja", Icon: Moon },
+                            { value: "light", label: "Claro", detail: "Tons quentes e suaves", Icon: Sun },
+                        ] as const).map(({ value, label, detail, Icon }) => {
+                            const active = theme === value
+                            return (
+                                <button key={value} type="button" role="radio" aria-checked={active} onClick={() => onThemeChange(value)}
+                                    className={`flex min-h-20 items-center gap-4 rounded-xl border p-4 text-left transition ${active ? "border-[var(--app-accent)] bg-[var(--app-accent)]/5" : "border-[var(--app-border)] bg-[var(--app-bg)] hover:bg-[var(--app-surface-2)]"}`}>
+                                    <span className={`grid h-11 w-11 place-items-center rounded-xl ${active ? "bg-[var(--app-accent)] text-[var(--app-accent-contrast)]" : "bg-[var(--app-surface-2)] text-[var(--app-text-muted)]"}`}><Icon size={19} /></span>
+                                    <span className="min-w-0 flex-1"><span className="block text-sm font-semibold">{label}</span><span className="mt-1 block text-xs text-[var(--app-text-muted)]">{detail}</span></span>
+                                    {active && <Check size={17} className="text-[var(--app-accent-text)]" />}
+                                </button>
+                            )
+                        })}
+                    </div>
+                </section>
             </div>
-
-            <p className="mb-2 text-[10px] font-bold uppercase tracking-widest text-orange-500">
-                Preferências do aplicativo
-            </p>
-
-            <button
-                onClick={onThemeChange}
-                aria-pressed={theme === "dark"}
-                className="flex min-h-11 w-full items-center justify-between rounded-xl bg-[#202022] px-4 text-xs text-zinc-300"
-            >
-                <span>Tema</span>
-                <span className="text-zinc-500">{theme === "dark" ? "Escuro" : "Claro"} · Toque para alterar</span>
-            </button>
-
-            <p className="mt-5 text-xs leading-relaxed text-zinc-500">
-                Personalize a aparência do OpenMusic. As opções de conta ficam no Perfil.
-            </p>
-        </AuthFrame>
+        </MusicLayout>
     )
 }
 

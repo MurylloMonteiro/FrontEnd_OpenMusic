@@ -71,7 +71,7 @@ export function HomePage() {
         <MusicLayout>
             <div className="mb-7 flex min-w-0 items-end justify-between gap-3">
                 <div className="min-w-0">
-                    <p className="mb-1 text-[10px] font-semibold uppercase tracking-[.18em] text-orange-400">
+                <p className="mb-1 text-[10px] font-semibold uppercase tracking-[.18em] text-[var(--app-accent-text)]">
                         Sua trilha sonora
                     </p>
                     <p className="text-2xl font-bold tracking-tight sm:text-3xl">Descobrir música</p>
@@ -81,9 +81,9 @@ export function HomePage() {
                 <button
                     onClick={() => navigate("/account")}
                     aria-label="Seu perfil"
-                    className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-white/10 bg-gradient-to-br from-orange-500 to-orange-800 text-xs font-bold shadow-lg shadow-orange-950/30"
+                    className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-[var(--app-border)] bg-[var(--app-surface-1)] text-xs font-bold text-[var(--app-accent-text)]"
                 >
-                    OM
+                    <span>OM</span>
                 </button>
             </div>
 
@@ -148,64 +148,27 @@ export function HomePage() {
                 </div>
             )}
 
-            <div className="grid min-w-0 gap-8 md:grid-cols-[1.35fr_.85fr] md:items-start">
-                <div className="min-w-0 space-y-8">
-                    <Section title="Mais populares do Brasil">
-                        <HorizontalCarousel label="Mais populares do Brasil">
-                            {homeTracks.map((track, index) => (
-                                <ApiTrackCard
-                                    key={`${track.sourceApplication}:${track.id}`}
-                                    track={track}
-                                    onPlay={item => void startPlayback(item, navigate, setPlayError, homeTracks, index)}
-                                />
-                            ))}
-                        </HorizontalCarousel>
+            <div className="min-w-0 space-y-9">
+                <Section title="Mais populares do Brasil" action="Ver busca" onAction={() => navigate("/search")}>
+                    <HorizontalCarousel label="Mais populares do Brasil">
+                        {homeTracks.map((track, index) => (
+                            <ApiTrackCard key={`${track.sourceApplication}:${track.id}`} track={track}
+                                onPlay={item => void startPlayback(item, navigate, setPlayError, homeTracks, index)} />
+                        ))}
+                        {loading && homeTracks.length === 0 && Array.from({ length: 6 }, (_, index) => <div key={index} className="w-40 shrink-0 sm:w-44 lg:w-48"><div className="aspect-square animate-pulse rounded-lg bg-[var(--app-surface-1)]" /><div className="mt-3 h-3 w-3/4 animate-pulse rounded bg-[var(--app-surface-1)]" /><div className="mt-2 h-3 w-1/2 animate-pulse rounded bg-[var(--app-surface-1)]" /></div>)}
+                    </HorizontalCarousel>
+                    {error && <p role="alert" className="mt-3 rounded-xl border border-red-500/15 bg-red-950/30 p-3 text-xs text-red-300">{error}</p>}
+                    {!loading && !error && homeTracks.length === 0 && <p className="rounded-xl border border-[var(--app-border)] p-5 text-sm text-[var(--app-text-muted)]">Nenhuma música disponível agora.</p>}
+                </Section>
 
-                        {error && (
-                            <p role="alert" className="text-xs text-red-300">
-                                {error}. Confira se a API está rodando.
-                            </p>
-                        )}
-                        {!loading && !error && homeTracks.length === 0 && (
-                            <p className="text-xs text-zinc-500">Nenhuma música retornada pela API.</p>
-                        )}
-                    </Section>
-                </div>
-
-                <div className="min-w-0 space-y-8">
-                    <Section title="Músicas encontradas">
-                        <div className="space-y-2">
-                            {homeTracks.slice(0, 4).map((track, index) => (
-                                <ApiTrackCard
-                                    compact
-                                    key={`${track.sourceApplication}:${track.id}`}
-                                    track={track}
-                                    onPlay={item => void startPlayback(item, navigate, setPlayError, homeTracks.slice(0, 4), index)}
-                                />
-                            ))}
-                        </div>
-                    </Section>
-
-                    <Section title="Podcasts">
-                        <HorizontalCarousel label="Podcasts">
-                            {homePodcasts.map((track, index) => (
-                                <ApiTrackCard
-                                    key={`${track.sourceApplication}:${track.id}`}
-                                    track={track}
-                                    onPlay={item => void startPlayback(item, navigate, setPlayError, homePodcasts, index)}
-                                />
-                            ))}
-                        </HorizontalCarousel>
-
-                        {homePodcasts.length === 0 && !loading && (
-                            <p className="text-xs text-zinc-500">Nenhum podcast retornado pela API.</p>
-                        )}
-                    </Section>
-
-                    <button onClick={() => navigate("/search")} className="text-left text-xs font-semibold text-orange-400">
-                        Buscar músicas <span aria-hidden>→</span>
-                    </button>
-                </div>
+                <Section title="Podcasts" action="Buscar podcasts" onAction={() => navigate("/search")}>
+                    <HorizontalCarousel label="Podcasts">
+                        {homePodcasts.map((track, index) => <ApiTrackCard key={`${track.sourceApplication}:${track.id}`} track={track}
+                            onPlay={item => void startPlayback(item, navigate, setPlayError, homePodcasts, index)} />)}
+                        {loading && homePodcasts.length === 0 && Array.from({ length: 5 }, (_, index) => <div key={index} className="w-40 shrink-0 sm:w-44 lg:w-48"><div className="aspect-square animate-pulse rounded-lg bg-[var(--app-surface-1)]" /><div className="mt-3 h-3 w-3/4 animate-pulse rounded bg-[var(--app-surface-1)]" /></div>)}
+                    </HorizontalCarousel>
+                    {!loading && homePodcasts.length === 0 && <p className="text-sm text-[var(--app-text-muted)]">Nenhum podcast disponível agora.</p>}
+                </Section>
             </div>
 
             <ChatbotWidget navigate={navigate} onPlaybackError={setPlayError} />

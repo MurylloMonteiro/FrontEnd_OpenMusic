@@ -14,13 +14,22 @@ function readStoredStation(): RadioStation | null {
     }
 }
 
+function readStoredVolume(): number {
+    try {
+        const value = Number(localStorage.getItem("openmusic:volume"))
+        return Number.isFinite(value) && value >= 0 && value <= 1 ? value : 0.8
+    } catch {
+        return 0.8
+    }
+}
+
 /** Player dedicado à reprodução ao vivo de estações de rádio, com controle de volume. */
 export function RadioPlayerPage() {
     const navigate = useNavigate()
     const [station] = useState<RadioStation | null>(readStoredStation)
     const [streamUrl] = useState(() => sessionStorage.getItem(currentRadioStreamKey) ?? "")
     const [playing, setPlaying] = useState(() => sharedAudio()?.paused === false)
-    const [volume, setVolume] = useState(0.8)
+    const [volume, setVolume] = useState(readStoredVolume)
     const [status, setStatus] = useState(() => (sharedAudio() ? "" : "Player de áudio indisponível."))
 
     useEffect(() => {
@@ -68,7 +77,13 @@ export function RadioPlayerPage() {
 
     useEffect(() => {
         const audio = sharedAudio()
-        if (audio) audio.volume = volume
+        if (!audio) return
+        audio.volume = volume
+        try {
+            localStorage.setItem("openmusic:volume", String(volume))
+        } catch {
+            // Keep the current playback volume for this session.
+        }
     }, [volume])
 
     async function togglePlayback() {
@@ -89,8 +104,6 @@ export function RadioPlayerPage() {
     return (
         <MusicLayout>
             <div className="relative mx-auto flex h-full max-w-xl flex-col justify-between overflow-hidden rounded-[2rem] px-1 py-2 sm:px-5 lg:max-w-5xl lg:flex-row lg:items-center lg:justify-center lg:gap-16">
-                <div className="pointer-events-none absolute -top-24 left-1/2 h-72 w-72 -translate-x-1/2 rounded-full bg-orange-500/10 blur-[100px]" />
-
                 <div className="relative flex shrink-0 items-center justify-between lg:absolute lg:inset-x-5 lg:top-5">
                     <button
                         onClick={() => navigate("/radio")}
@@ -107,7 +120,7 @@ export function RadioPlayerPage() {
                 </div>
 
                 <div className="relative mx-auto flex w-full min-h-0 flex-1 flex-col items-center justify-center gap-6 py-5 lg:flex-row lg:gap-16">
-                    <div className="flex aspect-square w-[min(100%,36dvh)] items-center justify-center overflow-hidden rounded-[1.75rem] border border-white/10 bg-gradient-to-br from-orange-950 to-rose-950 text-orange-200 shadow-[0_24px_80px_rgba(0,0,0,.55)] lg:w-[min(42vw,60dvh)]">
+                    <div className="flex aspect-square w-[min(100%,36dvh)] items-center justify-center overflow-hidden rounded-2xl border border-[var(--app-border)] bg-[var(--app-surface-1)] text-[var(--app-accent-text)] lg:w-[min(42vw,60dvh)]">
                         {station?.favicon ? (
                             <img
                                 src={station.favicon}
@@ -139,7 +152,7 @@ export function RadioPlayerPage() {
                             <button
                                 onClick={() => void togglePlayback()}
                                 aria-label={playing ? "Pausar rádio" : "Reproduzir rádio"}
-                                className="flex h-16 w-16 items-center justify-center rounded-full bg-orange-500 text-white shadow-[0_8px_30px_rgba(249,115,22,.35)] transition hover:scale-105 hover:bg-orange-400 active:scale-95"
+                                className="flex h-16 w-16 items-center justify-center rounded-full bg-[var(--app-accent)] text-[var(--app-accent-contrast)] shadow-[var(--app-player-shadow)] transition hover:scale-105 hover:bg-[var(--app-accent-hover)] active:scale-95"
                             >
                                 {playing ? (
                                     <Pause size={25} fill="currentColor" />

@@ -18,9 +18,11 @@ const THEME_STORAGE_KEY = "openmusic:theme"
 
 function readInitialTheme(): "dark" | "light" {
     try {
-        return localStorage.getItem(THEME_STORAGE_KEY) === "light" ? "light" : "dark"
+        const savedTheme = localStorage.getItem(THEME_STORAGE_KEY)
+        if (savedTheme === "light" || savedTheme === "dark") return savedTheme
+        return window.matchMedia("(prefers-color-scheme: light)").matches ? "light" : "dark"
     } catch {
-        return "dark"
+        return window.matchMedia("(prefers-color-scheme: light)").matches ? "light" : "dark"
     }
 }
 
@@ -37,12 +39,12 @@ function App() {
         document.documentElement.dataset.theme = theme
     }, [theme])
 
-    function toggleTheme() {
-        setTheme(current => (current === "dark" ? "light" : "dark"))
+    function setAppTheme(nextTheme: "dark" | "light") {
+        setTheme(nextTheme)
     }
 
     return (
-        <div data-theme={theme} className="min-h-[100dvh] bg-[#101010] text-zinc-100">
+        <div data-theme={theme} className="min-h-[100dvh] bg-[var(--app-bg)] text-[var(--app-text)]">
             <audio id="openmusic-audio" preload="metadata" className="hidden" aria-hidden="true" />
             <Routes>
                 <Route path="/" element={<Navigate to="/home" replace />} />
@@ -53,7 +55,7 @@ function App() {
                 <Route path="/radio" element={<RadioPage />} />
                 <Route path="/radio/player" element={<RadioPlayerPage />} />
                 <Route path="/player" element={<PlayerPage />} />
-                <Route path="/settings" element={<SettingsPage theme={theme} onThemeChange={toggleTheme} />} />
+                <Route path="/settings" element={<SettingsPage theme={theme} onThemeChange={setAppTheme} />} />
 
                 <Route path="/library" element={<RequireAuth><LibraryPage /></RequireAuth>} />
                 <Route path="/playlist/:id" element={<RequireAuth><PlaylistPage /></RequireAuth>} />

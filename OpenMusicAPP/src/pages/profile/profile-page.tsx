@@ -1,14 +1,15 @@
 import { useEffect, useState } from "react"
-import { useNavigate } from "react-router-dom"
-import { ChevronRight, CircleHelp, Settings } from "lucide-react"
+import { Disc3, ListMusic, Mail, UserRound } from "lucide-react"
 import { getCurrentUser, type AuthUser } from "@/lib/auth"
+import { getPlaylists, type ApiPlaylist } from "@/lib/openMusicApi"
 import { MusicLayout } from "@/features/components/music-layout"
 
-/** Resumo do perfil com atalhos para edição da conta e configurações. */
+/** Exibe os dados básicos da conta autenticada. */
 export function ProfilePage() {
-    const navigate = useNavigate()
     const [user, setUser] = useState<AuthUser | null>(null)
+    const [playlists, setPlaylists] = useState<ApiPlaylist[] | null>(null)
     const [error, setError] = useState("")
+    const [playlistError, setPlaylistError] = useState("")
 
     useEffect(() => {
         let active = true
@@ -20,44 +21,105 @@ export function ProfilePage() {
                 if (active) setError(cause instanceof Error ? cause.message : "Não foi possível carregar sua conta.")
             })
 
+        getPlaylists()
+            .then(value => {
+                if (active) setPlaylists(value)
+            })
+            .catch(cause => {
+                if (active) setPlaylistError(cause instanceof Error ? cause.message : "Não foi possível carregar suas playlists.")
+            })
+
         return () => {
             active = false
         }
     }, [])
 
+    const initials = user?.name.trim().split(/\s+/).slice(0, 2).map(part => part[0]).join("").toUpperCase() || "…"
+
     return (
         <MusicLayout>
-            <h1 className="mb-5 text-lg font-bold">Perfil</h1>
+            <div className="mx-auto max-w-3xl">
+                <header className="mb-7 flex items-end justify-between gap-4">
+                    <div>
+                        <p className="mb-2 text-[11px] font-semibold uppercase tracking-[.24em] text-orange-400">Sua conta</p>
+                        <h1 className="text-3xl font-bold tracking-tight sm:text-4xl">Perfil</h1>
+                        <p className="mt-2 text-sm text-zinc-400">Seus dados e sua coleção musical.</p>
+                    </div>
+                    <span className="mb-1 grid h-11 w-11 shrink-0 place-items-center rounded-2xl border border-orange-400/15 bg-orange-500/10 text-orange-300"><UserRound size={19} /></span>
+                </header>
 
-            {error && (
-                <p role="alert" className="mb-4 rounded-xl bg-red-950/50 p-3 text-xs text-red-300">
-                    {error}
-                </p>
-            )}
+                {error && <p role="alert" className="mb-4 rounded-xl border border-red-400/10 bg-red-950/40 p-3 text-xs text-red-300">{error}</p>}
 
-            <button
-                onClick={() => navigate("/account")}
-                className="mb-5 flex w-full items-center gap-3 rounded-xl bg-[#1c1c1e] p-3 text-left"
-            >
-                <div className="flex h-11 w-11 items-center justify-center rounded-full bg-orange-700 text-xs font-bold">
-                    {user?.name.slice(0, 2).toUpperCase() || "…"}
-                </div>
-                <div className="min-w-0 flex-1">
-                    <p className="truncate text-sm">{user?.name || "Carregando conta…"}</p>
-                    <p className="truncate text-xs text-zinc-500">{user?.email ?? ""}</p>
-                </div>
-                <ChevronRight size={16} />
-            </button>
+                <section aria-label="Dados da conta" className="relative isolate overflow-hidden rounded-[28px] border border-white/[.08] bg-[#171719] shadow-[0_24px_80px_rgba(0,0,0,.28)]">
+                    <div className="pointer-events-none absolute -right-24 -top-32 -z-10 h-80 w-80 rounded-full bg-orange-500/15 blur-[90px]" />
+                    <div className="pointer-events-none absolute -left-36 top-40 -z-10 h-64 w-64 rounded-full bg-rose-500/[.07] blur-[90px]" />
 
-            <button
-                onClick={() => navigate("/settings")}
-                className="flex w-full items-center gap-3 rounded-xl bg-[#1c1c1e] p-3 text-sm"
-            >
-                <Settings size={17} /> Configurações <ChevronRight size={16} className="ml-auto" />
-            </button>
+                    <div className="border-b border-white/[.07] p-5 sm:p-8">
+                        <div className="flex items-center gap-4 sm:gap-5">
+                            <div className="grid h-[68px] w-[68px] shrink-0 place-items-center rounded-[23px] bg-gradient-to-br from-orange-300 via-orange-500 to-rose-600 text-lg font-bold text-white shadow-[0_10px_35px_rgba(234,88,12,.26)] ring-1 ring-white/20 sm:h-20 sm:w-20 sm:rounded-[27px] sm:text-xl">
+                                {initials}
+                            </div>
+                            <div className="min-w-0 flex-1">
+                                <p className="mb-1 text-[10px] font-semibold uppercase tracking-[.2em] text-orange-300/90">OpenMusic member</p>
+                                <h2 className="truncate text-xl font-bold tracking-tight sm:text-2xl">{user?.name || "Carregando conta…"}</h2>
+                                <p className="mt-1 truncate text-xs text-zinc-400 sm:text-sm">{user?.email ?? ""}</p>
+                            </div>
+                            <Disc3 size={22} className="hidden shrink-0 text-orange-300/70 sm:block" />
+                        </div>
+                    </div>
 
-            <div className="mt-3 flex w-full items-center gap-3 rounded-xl bg-[#1c1c1e] p-3 text-sm text-zinc-300">
-                <CircleHelp size={17} /> Ajuda
+                    <div className="grid gap-6 p-5 sm:p-8 md:grid-cols-[.9fr_1.1fr]">
+                        <div>
+                            <div className="mb-3">
+                                <p className="text-[10px] font-semibold uppercase tracking-[.2em] text-zinc-500">Dados da conta</p>
+                                <h3 className="mt-1 text-sm font-semibold text-zinc-200">Informações pessoais</h3>
+                            </div>
+                            <div className="space-y-3">
+                                <div className="rounded-2xl border border-white/[.06] bg-white/[.025] p-4">
+                                    <div className="mb-3 flex items-center gap-2 text-orange-300"><UserRound size={15} /><span className="text-[10px] font-semibold uppercase tracking-[.16em]">Nome</span></div>
+                                    <p className="break-words text-sm font-medium text-zinc-100">{user?.name || "—"}</p>
+                                </div>
+                                <div className="rounded-2xl border border-white/[.06] bg-white/[.025] p-4">
+                                    <div className="mb-3 flex items-center gap-2 text-sky-300"><Mail size={15} /><span className="text-[10px] font-semibold uppercase tracking-[.16em]">E-mail</span></div>
+                                    <p className="break-all text-sm font-medium text-zinc-100">{user?.email || "—"}</p>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div className="min-w-0">
+                            <div className="mb-3 flex items-end justify-between gap-3">
+                                <div>
+                                    <p className="text-[10px] font-semibold uppercase tracking-[.2em] text-zinc-500">Coleção pessoal</p>
+                                    <h3 className="mt-1 text-sm font-semibold text-zinc-200">Suas playlists</h3>
+                                </div>
+                                <div className="flex items-center gap-2 rounded-xl border border-orange-300/15 bg-orange-400/[.08] px-3 py-2 text-orange-200">
+                                    <ListMusic size={16} />
+                                    <span className="text-lg font-bold leading-none">{playlists ? playlists.length : "—"}</span>
+                                    <span className="text-[10px] text-orange-100/60">total</span>
+                                </div>
+                            </div>
+                            {playlistError ? (
+                                <p role="alert" className="rounded-xl border border-red-400/10 bg-red-950/40 p-3 text-xs text-red-300">{playlistError}</p>
+                            ) : playlists?.length ? (
+                                <ul className="max-h-72 divide-y divide-white/[.06] overflow-y-auto rounded-2xl border border-white/[.07] bg-black/15">
+                                    {playlists.map((playlist, index) => (
+                                        <li key={playlist.id} className="flex items-center gap-3 px-4 py-3.5 text-sm text-zinc-300">
+                                            <span className="grid h-8 w-8 shrink-0 place-items-center rounded-xl bg-gradient-to-br from-orange-500/20 to-rose-500/10 text-orange-200"><ListMusic size={15} /></span>
+                                            <span className="min-w-0 flex-1 truncate">{playlist.name}</span>
+                                            <span className="text-[10px] tabular-nums text-zinc-600">{String(index + 1).padStart(2, "0")}</span>
+                                        </li>
+                                    ))}
+                                </ul>
+                            ) : playlists ? (
+                                <div className="grid min-h-32 place-items-center rounded-2xl border border-dashed border-white/[.1] bg-white/[.015] p-5 text-center">
+                                    <div><ListMusic size={21} className="mx-auto mb-2 text-zinc-600" /><p className="text-xs text-zinc-500">Sua coleção ainda está vazia.</p></div>
+                                </div>
+                            ) : (
+                                <div className="min-h-32 animate-pulse rounded-2xl border border-white/[.06] bg-white/[.025]" aria-label="Carregando playlists" />
+                            )}
+                        </div>
+                    </div>
+                </section>
             </div>
         </MusicLayout>
     )

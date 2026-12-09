@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react"
 import { useNavigate } from "react-router-dom"
-import { ArrowLeft, ListMusic, Plus, Search, SlidersHorizontal } from "lucide-react"
+import { Clock3, ListMusic, Plus, Search, X } from "lucide-react"
 import { addMusicToPlaylist, searchMusic, type MusicResult } from "@/lib/openMusicApi"
 import { hasSession } from "@/lib/auth"
 import {
@@ -15,6 +15,17 @@ import { startPlayback } from "@/features/music/playback"
 import { ApiTrackCard } from "@/features/components/api-track-card"
 import { MusicLayout } from "@/features/components/music-layout"
 
+const RECENT_SEARCHES_KEY = "openmusic:recent-searches"
+
+function readRecentSearches(): string[] {
+    try {
+        const value: unknown = JSON.parse(localStorage.getItem(RECENT_SEARCHES_KEY) ?? "[]")
+        return Array.isArray(value) ? value.filter((item): item is string => typeof item === "string").slice(0, 6) : []
+    } catch {
+        return []
+    }
+}
+
 /** Tela de busca por músicas, artistas e temas, com opção de adicionar faixas às playlists. */
 export function SearchPage() {
     const navigate = useNavigate()
@@ -26,6 +37,7 @@ export function SearchPage() {
     const [playlists, setPlaylists] = useState<UserPlaylist[]>(loadPlaylists)
     const [adding, setAdding] = useState(false)
     const [modalError, setModalError] = useState("")
+    const [recentSearches, setRecentSearches] = useState<string[]>(readRecentSearches)
 
     function handleQueryChange(nextQuery: string) {
         setQuery(nextQuery)
@@ -46,7 +58,13 @@ export function SearchPage() {
             setError("")
             try {
                 const found = await searchMusic(term)
-                if (active) setResults(found)
+                if (active) {
+                    setResults(found)
+                    const currentRecents = readRecentSearches()
+                    const updated = [term, ...currentRecents.filter(item => item.toLocaleLowerCase() !== term.toLocaleLowerCase())].slice(0, 6)
+                    setRecentSearches(updated)
+                    localStorage.setItem(RECENT_SEARCHES_KEY, JSON.stringify(updated))
+                }
             } catch (cause) {
                 if (active) setError(cause instanceof Error ? cause.message : "Não foi possível buscar músicas.")
             } finally {
@@ -111,22 +129,28 @@ export function SearchPage() {
 
     return (
         <MusicLayout>
-            <h1 className="text-lg font-bold">Buscar</h1>
-            <p className="mb-4 text-xs text-zinc-500">Encontre sua próxima música.</p>
+            <header className="mb-5">
+                <p className="mb-1 text-[10px] font-semibold uppercase tracking-[.18em] text-[var(--app-accent-text)]">Descoberta</p>
+                <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">Buscar</h1>
+                <p className="mt-1 text-sm text-[var(--app-text-muted)]">Encontre uma música, artista ou álbum.</p>
+            </header>
 
-            <label className="flex h-11 items-center gap-3 rounded-xl bg-[#202022] px-3 text-zinc-500">
-                <Search size={15} />
+            <label className="flex min-h-12 items-center gap-3 rounded-xl border border-[var(--app-border)] bg-[var(--app-surface-1)] px-4 text-[var(--app-text-muted)] focus-within:border-[var(--app-accent)]">
+                <Search size={18} />
                 <input
+                    type="search"
+                    aria-label="Buscar músicas, artistas e álbuns"
                     value={query}
                     onChange={event => handleQueryChange(event.target.value)}
                     placeholder="Artistas, músicas, álbuns..."
-                    className="w-full bg-transparent text-xs text-white outline-none placeholder:text-zinc-600"
+                    className="w-full bg-transparent text-sm text-[var(--app-text)] outline-none placeholder:text-[var(--app-text-muted)]"
                 />
-                <SlidersHorizontal size={15} />
+                {query && <button type="button" aria-label="Limpar busca" onClick={() => handleQueryChange("")} className="grid h-10 w-10 shrink-0 place-items-center rounded-full hover:bg-[var(--app-surface-2)]"><X size={17} /></button>}
             </label>
 
             {query.trim() ? (
                 <div className="mt-6 space-y-2">
+                    {loading && results.length === 0 && Array.from({ length: 5 }, (_, index) => <div key={index} className="h-16 animate-pulse rounded-xl bg-[var(--app-surface-1)]" />)}
                     {error && (
                         <p role="alert" className="rounded-xl bg-red-950/50 p-3 text-xs text-red-300">
                             {error}
@@ -150,7 +174,7 @@ export function SearchPage() {
                                 type="button"
                                 onClick={() => openAddDialog(track)}
                                 aria-label={`Adicionar ${track.title} a uma playlist`}
-                                className="rounded-xl bg-orange-600/15 p-3 text-orange-400 hover:bg-orange-600/25"
+                                className="grid h-11 w-11 shrink-0 place-items-center rounded-full text-[var(--app-accent-text)] hover:bg-[var(--app-surface-2)]"
                             >
                                 <Plus size={18} />
                             </button>
@@ -158,17 +182,22 @@ export function SearchPage() {
                     ))}
                 </div>
             ) : (
-                <section className="mt-6 space-y-3">
-                    <h2 className="text-sm font-semibold">Explore por tema</h2>
+                <section className="mt-7 space-y-5">
+                    {recentSearches.length > 0 && <div>
+                        <div className="mb-2 flex items-center gap-2 text-[var(--app-text-muted)]"><Clock3 size={15} /><h2 className="text-xs font-semibold">Buscas recentes</h2></div>
+                        <div className="flex flex-wrap gap-2">{recentSearches.map(term => <button key={term} type="button" onClick={() => handleQueryChange(term)} className="min-h-10 rounded-full border border-[var(--app-border)] bg-[var(--app-surface-1)] px-4 text-xs text-[var(--app-text-muted)] hover:text-[var(--app-text)]">{term}</button>)}</div>
+                    </div>}
+                    <h2 className="text-sm font-semibold">Explore por estilo</h2>
                     <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4">
                         {searchThemes.map(theme => (
                             <button
                                 key={theme.name}
                                 type="button"
                                 onClick={() => handleQueryChange(theme.name)}
-                                className={`flex h-24 items-end rounded-xl bg-gradient-to-br ${theme.color} p-3 text-left text-sm font-bold text-white shadow-md transition-transform hover:scale-[1.02]`}
+                                className={`group relative flex min-h-24 items-end overflow-hidden rounded-xl border border-[var(--app-border)] bg-gradient-to-br ${theme.color} p-4 text-left text-sm font-semibold text-white transition hover:border-[var(--app-accent)]/40 hover:-translate-y-0.5 focus-visible:outline`}
                             >
-                                {theme.name}
+                                <span className="absolute inset-y-0 left-0 w-1 bg-[var(--app-accent)] opacity-70 transition group-hover:w-1.5" />
+                                <span className="relative">{theme.name}</span>
                             </button>
                         ))}
                     </div>
@@ -198,7 +227,7 @@ export function SearchPage() {
                                 aria-label="Fechar"
                                 className="ml-2 shrink-0 rounded-lg p-2 text-zinc-400 hover:bg-white/10"
                             >
-                                <ArrowLeft size={17} />
+                                <X size={17} />
                             </button>
                         </div>
 

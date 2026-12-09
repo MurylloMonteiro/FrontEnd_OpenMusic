@@ -1,14 +1,16 @@
-import { useEffect, useState } from "react"
+import { useEffect, useRef, useState } from "react"
 import { useNavigate } from "react-router-dom"
-import { ArrowLeft, Heart, ListMusic, Pause, Play, SkipBack, SkipForward } from "lucide-react"
-import { addMusicToPlaylist, getPlaylists, type MusicResult } from "@/lib/openMusicApi"
+import { ArrowLeft, Heart, ListMusic, Pause, Play, Repeat, Shuffle, SkipBack, SkipForward, Volume2, X } from "lucide-react"
+import { addMusicToPlaylist, findAudioStream, getPlaylists, requestPlayback, type MusicResult } from "@/lib/openMusicApi"
 import { hasSession } from "@/lib/auth"
 import {
     currentTrackKey,
     favoritesKey,
+    lastTrackKey,
     loadFavorites,
     loadPlaylists,
     playbackStreamKey,
+    playbackPositionKey,
     readPlaybackQueue,
     sameTrack,
     savePlaylists,
@@ -20,10 +22,19 @@ import { MusicLayout } from "@/features/components/music-layout"
 
 function readStoredTrack(): MusicResult | null {
     try {
-        const stored = sessionStorage.getItem(currentTrackKey)
+        const stored = sessionStorage.getItem(currentTrackKey) ?? localStorage.getItem(lastTrackKey)
         return stored ? (JSON.parse(stored) as MusicResult) : null
     } catch {
         return null
+    }
+}
+
+function readSavedVolume(): number {
+    try {
+        const saved = Number(localStorage.getItem("openmusic:volume"))
+        return Number.isFinite(saved) && saved >= 0 && saved <= 1 ? saved : 0.8
+    } catch {
+        return 0.8
     }
 }
 
@@ -65,6 +76,13 @@ export function PlayerPage() {
         const audio = sharedAudio()
         return audio && Number.isFinite(audio.duration) ? audio.duration : 0
     })
+    const [queueOpen, setQueueOpen] = useState(false)
+    const [shuffle, setShuffle] = useState(false)
+    const [repeat, setRepeat] = useState(false)
+    const [volume, setVolume] = useState(readSavedVolume)
+    const lastPositionSavedAt = useRef(0)
+    const isRestoringPosition = useRef(false)
+    const originalQueue = useRef<{ tracks: MusicResult[]; index: number } | null>(null)
 
     const [isFavorite, setIsFavorite] = useState(() => {
         const track = readStoredTrack()
@@ -98,7 +116,12 @@ export function PlayerPage() {
         }
 
         window.addEventListener("openmusic:trackchange", syncTrack)
-        return () => window.removeEventListener("openmusic:trackchange", syncTrack)
+        const syncQueue = () => setQueue(readPlaybackQueue())
+        window.addEventListener("openmusic:queuechange", syncQueue)
+        return () => {
+            window.removeEventListener("openmusic:trackchange", syncTrack)
+            window.removeEventListener("openmusic:queuechange", syncQueue)
+        }
     }, [])
 
     useEffect(() => {
@@ -107,12 +130,57 @@ export function PlayerPage() {
 
         // Só carrega e inicia automaticamente quando o elemento <audio> ainda não está nessa faixa.
         if (audio.src !== audioUrl) {
+            isRestoringPosition.current = true
+            audio.addEventListener("loadedmetadata", () => {
+                try {
+                    const saved = JSON.parse(localStorage.getItem(playbackPositionKey) ?? "null") as { id?: string; sourceApplication?: string; seconds?: number } | null
+                    const track = readStoredTrack()
+                    if (saved && track && saved.id === track.id && saved.sourceApplication === track.sourceApplication && Number.isFinite(saved.seconds)) {
+                        audio.currentTime = Math.min(saved.seconds ?? 0, audio.duration || 0)
+                    }
+                } catch {
+                    // Ignore an invalid saved position.
+                } finally {
+                    isRestoringPosition.current = false
+                }
+            }, { once: true })
             audio.src = audioUrl
+            audio.load()
             void audio.play().catch(() => {
                 setAudioStatus("O navegador bloqueou o início automático. Use o botão de reprodução.")
             })
         }
     }, [audioUrl])
+
+    useEffect(() => {
+        if (audioUrl || !current) return
+        let active = true
+        requestPlayback(current)
+            .then(result => {
+                const stream = findAudioStream(result)
+                if (!stream || !active) return
+                sessionStorage.setItem(playbackStreamKey, JSON.stringify(stream))
+                setAudioUrl(stream.url)
+            })
+            .catch(() => {
+                if (active) setAudioStatus("Não foi possível restaurar a última faixa.")
+            })
+        return () => {
+            active = false
+        }
+    }, [audioUrl, current])
+
+    useEffect(() => {
+        const audio = sharedAudio()
+        if (!audio) return
+        audio.volume = volume
+        audio.loop = repeat
+        try {
+            localStorage.setItem("openmusic:volume", String(volume))
+        } catch {
+            // Volume remains available for the current session.
+        }
+    }, [volume, repeat])
 
     useEffect(() => {
         const audio = sharedAudio()
@@ -122,11 +190,36 @@ export function PlayerPage() {
             setPlaying(true)
             setAudioStatus("Reproduzindo")
         }
-        const onPause = () => setPlaying(false)
-        const onTime = () => setCurrentTime(audio.currentTime)
+        const onPause = () => {
+            setPlaying(false)
+            if (isRestoringPosition.current) return
+            const track = readStoredTrack()
+            if (!track) return
+            try {
+                localStorage.setItem(playbackPositionKey, JSON.stringify({ id: track.id, sourceApplication: track.sourceApplication, seconds: audio.currentTime }))
+            } catch {
+                // Ignore unavailable storage.
+            }
+        }
+        const onTime = () => {
+            setCurrentTime(audio.currentTime)
+            if (isRestoringPosition.current) return
+            if (audio.currentTime - lastPositionSavedAt.current < 5) return
+            const track = readStoredTrack()
+            if (!track) return
+            try {
+                localStorage.setItem(playbackPositionKey, JSON.stringify({ id: track.id, sourceApplication: track.sourceApplication, seconds: audio.currentTime }))
+                lastPositionSavedAt.current = audio.currentTime
+            } catch {
+                // Playback continues even when storage is unavailable.
+            }
+        }
         const onDuration = () => setDuration(Number.isFinite(audio.duration) ? audio.duration : 0)
         const onWaiting = () => setAudioStatus("")
-        const onError = () => setAudioStatus("Não foi possível carregar este áudio.")
+        const onError = () => {
+            isRestoringPosition.current = false
+            setAudioStatus("Não foi possível carregar este áudio.")
+        }
         const onEnded = () => {
             const activeQueue = readPlaybackQueue()
             const nextIndex = (activeQueue?.index ?? -1) + 1
@@ -156,6 +249,25 @@ export function PlayerPage() {
         }
     }, [navigate])
 
+    useEffect(() => {
+        const onKeyDown = (event: KeyboardEvent) => {
+            const target = event.target as HTMLElement | null
+            if (target?.matches("input, textarea, select, [contenteditable='true']") || event.altKey || event.ctrlKey || event.metaKey) return
+            if (event.code === "Space") {
+                event.preventDefault()
+                void togglePlayback()
+            } else if (event.code === "ArrowLeft") {
+                const audio = sharedAudio()
+                if (audio) audio.currentTime = Math.max(0, audio.currentTime - 5)
+            } else if (event.code === "ArrowRight") {
+                const audio = sharedAudio()
+                if (audio) audio.currentTime = Math.min(audio.duration || Infinity, audio.currentTime + 5)
+            }
+        }
+        window.addEventListener("keydown", onKeyDown)
+        return () => window.removeEventListener("keydown", onKeyDown)
+    }, [])
+
     async function togglePlayback() {
         const audio = sharedAudio()
         if (!audio) return
@@ -176,6 +288,29 @@ export function PlayerPage() {
         const index = (activeQueue?.index ?? 0) + offset
         if (!activeQueue || index < 0 || index >= activeQueue.tracks.length) return
         void startPlayback(activeQueue.tracks[index], navigate, setAudioStatus, activeQueue.tracks, index)
+    }
+
+    function toggleShuffle() {
+        if (!queue?.tracks.length) return
+        if (shuffle && originalQueue.current) {
+            sessionStorage.setItem("openmusic:playback-queue", JSON.stringify(originalQueue.current))
+            setQueue(originalQueue.current)
+            originalQueue.current = null
+            setShuffle(false)
+            return
+        }
+        const currentIndex = Math.max(0, queue.index)
+        originalQueue.current = queue
+        const upcoming = queue.tracks.slice(currentIndex + 1)
+        const reordered = [...upcoming]
+        for (let index = reordered.length - 1; index > 0; index--) {
+            const randomIndex = Math.floor(Math.random() * (index + 1))
+            ;[reordered[index], reordered[randomIndex]] = [reordered[randomIndex], reordered[index]]
+        }
+        const nextQueue = { tracks: [...queue.tracks.slice(0, currentIndex + 1), ...reordered], index: currentIndex }
+        sessionStorage.setItem("openmusic:playback-queue", JSON.stringify(nextQueue))
+        setQueue(nextQueue)
+        setShuffle(true)
     }
 
     function toggleFavorite() {
@@ -264,9 +399,7 @@ export function PlayerPage() {
 
     return (
         <MusicLayout>
-            <div className="relative mx-auto flex h-full max-w-xl flex-col justify-between overflow-hidden rounded-[2rem] px-1 py-2 sm:px-5 lg:max-w-5xl lg:flex-row lg:items-center lg:justify-center lg:gap-16">
-                <div className="pointer-events-none absolute -top-24 left-1/2 h-72 w-72 -translate-x-1/2 rounded-full bg-orange-500/10 blur-[100px]" />
-
+            <div className="relative mx-auto flex min-h-[calc(100dvh-1rem)] max-w-xl flex-col justify-start rounded-2xl px-1 py-2 sm:px-5 lg:min-h-[calc(100dvh-2rem)] lg:max-w-5xl lg:flex-row lg:items-center lg:justify-center lg:gap-16">
                 <div className="relative flex shrink-0 items-center justify-between lg:absolute lg:inset-x-5 lg:top-5">
                     <button
                         onClick={() => navigate(-1)}
@@ -283,9 +416,9 @@ export function PlayerPage() {
                 </div>
 
                 <div className="relative mx-auto flex w-full min-h-0 flex-1 flex-col items-center justify-center gap-6 py-5 lg:flex-row lg:gap-16">
-                    <div className="flex w-[min(100%,36dvh)] items-center justify-center overflow-hidden rounded-[1.75rem] border border-white/10 bg-white/[.04] shadow-[0_24px_80px_rgba(0,0,0,.55)] lg:w-[min(42vw,60dvh)]">
+                    <div className="flex aspect-square w-[min(100%,36dvh)] items-center justify-center overflow-hidden rounded-2xl border border-[var(--app-border)] bg-[var(--app-surface-1)] lg:w-[min(42vw,60dvh)]">
                         {cover ? (
-                            <img src={cover} alt={`Capa de ${title}`} className="aspect-square w-full object-cover" />
+                            <img src={cover} alt={`Capa de ${title}`} width={640} height={640} className="h-full w-full object-cover" />
                         ) : (
                             <ListMusic className="aspect-square w-full p-16 text-zinc-600" strokeWidth={1} />
                         )}
@@ -339,10 +472,8 @@ export function PlayerPage() {
                                     if (audio) audio.currentTime = time
                                 }}
                                 disabled={!duration}
-                                style={{
-                                    background: `linear-gradient(to right, #f97316 ${progress}%, rgba(255,255,255,.14) ${progress}%)`,
-                                }}
-                                className="h-1.5 w-full cursor-pointer appearance-none rounded-full accent-orange-500 disabled:cursor-default disabled:opacity-50"
+                                style={{ background: `linear-gradient(to right, var(--app-accent) ${progress}%, color-mix(in srgb, var(--app-text-muted) 25%, transparent) ${progress}%)` }}
+                                className="h-2 w-full cursor-pointer appearance-none rounded-full accent-orange-500 shadow-[0_0_14px_rgba(255,106,26,.2)] disabled:cursor-default disabled:opacity-50"
                             />
                             <div className="flex justify-between text-[10px] font-medium tabular-nums text-zinc-500">
                                 <span>{formatTime(currentTime)}</span>
@@ -350,12 +481,15 @@ export function PlayerPage() {
                             </div>
                         </div>
 
-                        <div className="mt-5 flex items-center justify-between px-3 sm:px-8">
+                        <div className="mt-4 flex items-center justify-between px-1 sm:px-5">
+                            <button onClick={toggleShuffle} aria-label={shuffle ? "Desativar aleatório" : "Ativar aleatório"} aria-pressed={shuffle} disabled={!queue?.tracks.length} className={`grid h-11 w-11 place-items-center rounded-full transition ${shuffle ? "text-[var(--app-accent-text)]" : "text-[var(--app-text-muted)] hover:text-[var(--app-text)]"} disabled:opacity-40`}>
+                                <Shuffle size={17} />
+                            </button>
                             <button
                                 onClick={() => playQueueOffset(-1)}
                                 aria-label="Anterior"
                                 disabled={!hasPrevious}
-                                className="text-zinc-400 transition hover:text-white disabled:text-zinc-600"
+                                className="grid h-11 w-11 place-items-center rounded-full text-[var(--app-text-muted)] transition hover:text-[var(--app-text)] disabled:opacity-40"
                             >
                                 <SkipBack size={20} fill="currentColor" />
                             </button>
@@ -364,7 +498,7 @@ export function PlayerPage() {
                                 onClick={() => void togglePlayback()}
                                 disabled={!audioUrl}
                                 aria-label={playing ? "Pausar" : "Tocar"}
-                                className="flex h-16 w-16 items-center justify-center rounded-full bg-orange-500 text-white shadow-[0_8px_30px_rgba(249,115,22,.35)] transition hover:scale-105 hover:bg-orange-400 active:scale-95 disabled:opacity-50"
+                                className="flex h-16 w-16 items-center justify-center rounded-full bg-[var(--app-accent)] text-[var(--app-accent-contrast)] shadow-[var(--app-player-shadow)] transition hover:scale-105 hover:bg-[var(--app-accent-hover)] active:scale-95 disabled:opacity-50"
                             >
                                 {playing ? (
                                     <Pause size={25} fill="currentColor" />
@@ -377,10 +511,18 @@ export function PlayerPage() {
                                 onClick={() => playQueueOffset(1)}
                                 aria-label="Próxima"
                                 disabled={!hasNext}
-                                className="text-zinc-400 transition hover:text-white disabled:text-zinc-600"
+                                className="grid h-11 w-11 place-items-center rounded-full text-[var(--app-text-muted)] transition hover:text-[var(--app-text)] disabled:opacity-40"
                             >
                                 <SkipForward size={20} fill="currentColor" />
                             </button>
+                            <button onClick={() => setRepeat(value => !value)} aria-label={repeat ? "Desativar repetição" : "Repetir faixa"} aria-pressed={repeat} className={`grid h-11 w-11 place-items-center rounded-full transition ${repeat ? "text-[var(--app-accent-text)]" : "text-[var(--app-text-muted)] hover:text-[var(--app-text)]"}`}>
+                                <Repeat size={17} />
+                            </button>
+                        </div>
+
+                        <div className="mt-4 flex items-center justify-between gap-4 border-t border-[var(--app-border)] pt-3">
+                            <label className="flex min-w-0 flex-1 items-center gap-2 text-[var(--app-text-muted)]"><Volume2 size={16} className="shrink-0" /><input aria-label="Volume" type="range" min={0} max={1} step={0.01} value={volume} onChange={event => setVolume(Number(event.target.value))} className="h-1.5 w-full cursor-pointer accent-orange-500" /></label>
+                            <button type="button" onClick={() => setQueueOpen(true)} aria-label="Abrir fila de reprodução" className="relative flex min-h-11 items-center gap-2 rounded-xl px-3 text-xs font-medium text-[var(--app-text-muted)] transition hover:bg-[var(--app-surface-2)] hover:text-[var(--app-text)]"><ListMusic size={17} /> Fila <span className="rounded-full bg-[var(--app-surface-2)] px-1.5 py-0.5 text-[10px] tabular-nums">{queue?.tracks.length ?? 0}</span></button>
                         </div>
 
                         <div className="mt-4 flex min-h-4 items-center justify-between text-[10px] text-zinc-500">
@@ -398,6 +540,25 @@ export function PlayerPage() {
                     </div>
                 </div>
             </div>
+
+            {queueOpen && (
+                <div className="fixed inset-0 z-40 flex items-end justify-center bg-black/65 p-0 sm:items-center sm:p-5" role="dialog" aria-modal="true" aria-label="Fila de reprodução">
+                    <section className="w-full max-w-lg overflow-hidden rounded-t-2xl border border-[var(--app-border)] bg-[var(--app-surface-1)] sm:rounded-2xl">
+                        <header className="flex items-center justify-between border-b border-[var(--app-border)] px-5 py-4"><div><h2 className="text-base font-semibold">Fila de reprodução</h2><p className="mt-1 text-xs text-[var(--app-text-muted)]">{queue?.tracks.length ?? 0} faixas</p></div><button onClick={() => setQueueOpen(false)} aria-label="Fechar fila" className="grid h-11 w-11 place-items-center rounded-xl text-[var(--app-text-muted)] hover:bg-[var(--app-surface-2)]"><X size={18} /></button></header>
+                        <ol className="max-h-[65dvh] divide-y divide-[var(--app-border)] overflow-y-auto p-2">
+                            {queue?.tracks.map((track, index) => (
+                                <li key={`${track.sourceApplication}:${track.id}:${index}`}>
+                                    <button onClick={() => { void startPlayback(track, navigate, setAudioStatus, queue.tracks, index); setQueueOpen(false) }} className={`flex min-h-14 w-full items-center gap-3 rounded-xl px-3 text-left hover:bg-[var(--app-surface-2)] ${index === queue.index ? "text-[var(--app-accent-text)]" : "text-[var(--app-text)]"}`}>
+                                        <span className="grid w-5 place-items-center text-xs tabular-nums text-[var(--app-text-muted)]">{index === queue.index && playing ? <span aria-label="Tocando agora" className="h-2 w-2 rounded-full bg-[var(--app-accent)]" /> : String(index + 1)}</span>
+                                        {track.cover ? <img src={track.cover} alt="" width={40} height={40} className="h-10 w-10 rounded-md object-cover" /> : <span className="grid h-10 w-10 place-items-center rounded-md bg-[var(--app-surface-2)]"><ListMusic size={16} /></span>}
+                                        <span className="min-w-0 flex-1"><span className="block truncate text-sm font-medium">{track.title}</span><span className="mt-0.5 block truncate text-xs text-[var(--app-text-muted)]">{track.artist}</span></span>
+                                    </button>
+                                </li>
+                            ))}
+                        </ol>
+                    </section>
+                </div>
+            )}
 
             {playlistDialog && (
                 <div

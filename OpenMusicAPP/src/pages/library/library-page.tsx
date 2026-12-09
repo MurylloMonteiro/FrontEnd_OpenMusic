@@ -14,6 +14,7 @@ export function LibraryPage() {
     const [submitting, setSubmitting] = useState(false)
     const [name, setName] = useState("")
     const [error, setError] = useState("")
+    const [loading, setLoading] = useState(true)
 
     useEffect(() => {
         let active = true
@@ -23,6 +24,9 @@ export function LibraryPage() {
             })
             .catch(cause => {
                 if (active) setError(cause instanceof Error ? cause.message : "Não foi possível carregar suas playlists.")
+            })
+            .finally(() => {
+                if (active) setLoading(false)
             })
 
         return () => {
@@ -62,22 +66,24 @@ export function LibraryPage() {
 
     return (
         <MusicLayout>
-            <div className="mb-5 flex items-end justify-between">
+            <div className="mb-6 flex items-end justify-between gap-4">
                 <div>
-                    <h1 className="text-lg font-bold">Biblioteca</h1>
-                    <p className="mt-1 text-xs text-zinc-500">Suas playlists salvas.</p>
+                    <p className="mb-1 text-[10px] font-semibold uppercase tracking-[.18em] text-[var(--app-accent-text)]">Sua coleção</p>
+                    <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">Biblioteca</h1>
+                    <p className="mt-1 text-sm text-[var(--app-text-muted)]">Playlists e músicas que você guardou.</p>
                 </div>
 
                 <button
                     onClick={() => setCreating(value => !value)}
-                    className="flex items-center gap-2 rounded-xl bg-orange-600 px-3 py-2.5 text-xs font-semibold text-white"
+                    aria-expanded={creating}
+                    className="flex min-h-11 shrink-0 items-center gap-2 rounded-full bg-[var(--app-accent)] px-4 text-sm font-semibold text-[var(--app-accent-contrast)] transition hover:bg-[var(--app-accent-hover)]"
                 >
-                    <Plus size={15} /> Nova playlist
+                    <Plus size={17} /> <span className="hidden sm:inline">Nova playlist</span><span className="sm:hidden">Criar</span>
                 </button>
             </div>
 
             {creating && (
-                <form onSubmit={event => void createPlaylist(event)} className="mb-5 rounded-2xl border border-white/10 bg-[#1c1c1e] p-4">
+                <form onSubmit={event => void createPlaylist(event)} className="mb-5 rounded-2xl border border-[var(--app-border)] bg-[var(--app-surface-1)] p-4 sm:p-5">
                     <label className="mb-3 block text-xs text-zinc-400">
                         Nome da playlist
                         <input
@@ -87,7 +93,7 @@ export function LibraryPage() {
                             value={name}
                             onChange={event => setName(event.target.value)}
                             placeholder="Ex.: Para viajar"
-                            className="mt-2 h-11 w-full rounded-xl border border-white/10 bg-[#202022] px-3 text-sm text-white outline-none focus:border-orange-500"
+                            className="mt-2 h-12 w-full rounded-xl border border-[var(--app-border)] bg-[var(--app-bg)] px-3 text-sm text-[var(--app-text)] outline-none focus:border-[var(--app-accent)]"
                         />
                     </label>
 
@@ -101,7 +107,7 @@ export function LibraryPage() {
                         <button
                             type="submit"
                             disabled={submitting}
-                            className="rounded-xl bg-orange-600 px-4 py-2 text-xs font-semibold text-white disabled:opacity-50"
+                            className="min-h-11 rounded-full bg-[var(--app-accent)] px-5 text-sm font-semibold text-[var(--app-accent-contrast)] disabled:opacity-50"
                         >
                             {submitting ? "Criando…" : "Criar"}
                         </button>
@@ -111,7 +117,7 @@ export function LibraryPage() {
                                 setCreating(false)
                                 setError("")
                             }}
-                            className="rounded-xl bg-white/10 px-4 py-2 text-xs"
+                            className="min-h-11 rounded-full bg-[var(--app-surface-2)] px-5 text-sm"
                         >
                             Cancelar
                         </button>
@@ -125,30 +131,32 @@ export function LibraryPage() {
                 </p>
             )}
 
-            <h2 className="mb-3 text-sm font-semibold">
-                Playlists <span className="text-xs font-normal text-zinc-500">{playlists.length}</span>
+            <h2 className="mb-3 flex items-center gap-2 text-sm font-semibold">
+                Playlists <span className="rounded-full bg-[var(--app-surface-2)] px-2 py-0.5 text-[11px] font-medium text-[var(--app-text-muted)]">{playlists.length}</span>
             </h2>
 
-            <div className="space-y-2">
+            <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
                 {playlists.map(playlist => (
                     <button
                         key={playlist.id}
                         onClick={() => navigate(`/playlist/${playlist.id}`)}
-                        className="flex w-full items-center gap-3 rounded-xl bg-[#1c1c1e] p-2.5 text-left"
+                        className="group flex min-h-20 w-full items-center gap-3 rounded-xl border border-[var(--app-border)] bg-[var(--app-surface-1)] p-3 text-left transition hover:-translate-y-0.5 hover:bg-[var(--app-surface-2)]"
                     >
-                        <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-orange-950/60 text-orange-300">
-                            <ListMusic size={20} />
+                        <div className="flex h-12 w-12 shrink-0 items-center justify-center overflow-hidden rounded-lg bg-[var(--app-surface-2)] text-[var(--app-accent-text)]">
+                            {playlist.tracks.find(track => track.cover)?.cover ? <img src={playlist.tracks.find(track => track.cover)?.cover} alt="" width={48} height={48} className="h-full w-full object-cover" /> : <ListMusic size={20} />}
                         </div>
                         <span className="min-w-0 flex-1">
-                            <span className="block text-xs font-medium">{playlist.name}</span>
-                            <span className="mt-1 block text-[10px] text-zinc-500">
+                            <span className="block truncate text-sm font-medium">{playlist.name}</span>
+                            <span className="mt-1 block text-xs text-[var(--app-text-muted)]">
                                 {playlist.tracks.length} {playlist.tracks.length === 1 ? "música" : "músicas"}
                             </span>
                         </span>
-                        <ChevronRight size={16} className="text-zinc-500" />
+                        <ChevronRight size={17} className="text-[var(--app-text-muted)] transition group-hover:translate-x-0.5 group-hover:text-[var(--app-accent-text)]" />
                     </button>
                 ))}
             </div>
+            {loading && playlists.length === 0 && <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">{Array.from({ length: 4 }, (_, index) => <div key={index} className="h-20 animate-pulse rounded-xl bg-[var(--app-surface-1)]" />)}</div>}
+            {!loading && !error && playlists.length === 0 && <div className="rounded-2xl border border-dashed border-[var(--app-border)] px-5 py-12 text-center"><ListMusic size={24} className="mx-auto mb-3 text-[var(--app-text-muted)]" /><p className="text-sm font-medium">Sua biblioteca está vazia</p><p className="mt-1 text-xs text-[var(--app-text-muted)]">Crie uma playlist para guardar suas músicas.</p></div>}
         </MusicLayout>
     )
 }

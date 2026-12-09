@@ -24,6 +24,7 @@ export function PlaylistPage() {
     const [favorites, setFavorites] = useState<MusicResult[]>(loadFavorites)
     const [playError, setPlayError] = useState("")
     const [removingTrack, setRemovingTrack] = useState<string | null>(null)
+    const [loading, setLoading] = useState(false)
 
     const isFavorites = id === "0" || id === "favorites"
     const playlist = playlists.find(item => item.id === id)
@@ -32,6 +33,7 @@ export function PlaylistPage() {
     useEffect(() => {
         if (isFavorites || !/^\d+$/.test(id)) return
         let active = true
+        setLoading(true)
 
         getPlaylistMusics(Number(id))
             .then(musics => {
@@ -45,6 +47,9 @@ export function PlaylistPage() {
             })
             .catch(cause => {
                 if (active) setPlayError(cause instanceof Error ? cause.message : "Não foi possível carregar as músicas da playlist.")
+            })
+            .finally(() => {
+                if (active) setLoading(false)
             })
 
         return () => {
@@ -93,14 +98,14 @@ export function PlaylistPage() {
                 </button>
             </div>
 
-            <div className="mx-auto mb-5 flex aspect-square w-44 items-center justify-center rounded-3xl border border-white/10 bg-gradient-to-br from-orange-950 to-rose-950 text-orange-200 shadow-xl sm:w-52">
-                {isFavorites ? <Heart size={58} strokeWidth={1.4} /> : <ListMusic size={58} strokeWidth={1.4} />}
-            </div>
-
-            <div className="flex items-end justify-between">
-                <div>
-                    <h1 className="text-xl font-bold">{isFavorites ? "Favoritos" : (playlist?.name ?? "Playlist")}</h1>
-                    <p className="mt-1 text-xs text-zinc-500">
+            <div className="mb-7 flex items-end gap-4 sm:gap-6">
+                <div className="flex h-24 w-24 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-[var(--app-border)] bg-[var(--app-surface-2)] text-[var(--app-accent-text)] sm:h-32 sm:w-32">
+                    {playlistTracks.find(track => track.cover)?.cover ? <img src={playlistTracks.find(track => track.cover)?.cover} alt="" width={128} height={128} className="h-full w-full object-cover" /> : isFavorites ? <Heart size={38} strokeWidth={1.4} /> : <ListMusic size={38} strokeWidth={1.4} />}
+                </div>
+                <div className="min-w-0 pb-1">
+                    <p className="mb-1 text-[10px] font-semibold uppercase tracking-[.18em] text-[var(--app-accent-text)]">{isFavorites ? "Coleção pessoal" : "Playlist"}</p>
+                    <h1 className="truncate text-2xl font-bold tracking-tight sm:text-3xl">{isFavorites ? "Favoritos" : (playlist?.name ?? "Playlist")}</h1>
+                    <p className="mt-2 text-xs text-[var(--app-text-muted)]">
                         {playlistTracks.length} {playlistTracks.length === 1 ? "música" : "músicas"}
                     </p>
                 </div>
@@ -112,7 +117,9 @@ export function PlaylistPage() {
                 </p>
             )}
 
-            {playlistTracks.length > 0 ? (
+            {loading ? (
+                <div className="mt-6 space-y-2">{Array.from({ length: 4 }, (_, index) => <div key={index} className="h-16 animate-pulse rounded-xl bg-[var(--app-surface-1)]" />)}</div>
+            ) : playlistTracks.length > 0 ? (
                 <div className="mt-6 space-y-2">
                     {playlistTracks.map((track, index) => {
                         const trackKey = `${track.sourceApplication}:${track.id}`
@@ -130,7 +137,7 @@ export function PlaylistPage() {
                                     disabled={removingTrack === trackKey}
                                     aria-label={`Remover ${track.title} ${isFavorites ? "dos favoritos" : "da playlist"}`}
                                     title="Remover da playlist"
-                                    className="shrink-0 rounded-xl p-2 text-zinc-400 transition hover:bg-red-500/10 hover:text-red-400 disabled:opacity-50"
+                                    className="grid h-11 w-11 shrink-0 place-items-center rounded-xl text-[var(--app-text-muted)] transition hover:bg-red-500/10 hover:text-red-400 disabled:opacity-50"
                                 >
                                     {isFavorites ? <Heart size={17} fill="currentColor" /> : <Trash2 size={17} />}
                                 </button>
@@ -141,7 +148,7 @@ export function PlaylistPage() {
             ) : (
                 <div className="mt-8 rounded-2xl border border-dashed border-white/15 bg-white/[.025] px-5 py-10 text-center">
                     <ListMusic size={24} className="mx-auto mb-3 text-orange-400" />
-                    <p className="text-sm font-semibold">Esta playlist está vazia</p>
+                    <p className="text-sm font-semibold">{isFavorites ? "Nenhuma música favorita ainda" : "Esta playlist está vazia"}</p>
                     <p className="mt-1 text-xs text-zinc-500">Busque uma música e use + para adicionar aqui.</p>
                     <button
                         onClick={() => navigate("/search")}

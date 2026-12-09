@@ -70,15 +70,20 @@ export function MiniPlayer({ navigate }: { navigate: (path: string) => void }) {
         : (track?.artist ?? "")
 
     return (
-        <div className="fixed inset-x-3 bottom-[calc(4.5rem+env(safe-area-inset-bottom))] z-20 mx-auto max-w-3xl sm:inset-x-6">
-            <div className="relative flex h-[4.5rem] items-center gap-3 overflow-hidden rounded-2xl border border-white/10 bg-[#242120]/95 px-2.5 shadow-[0_12px_40px_rgba(0,0,0,.5)] backdrop-blur-2xl">
-                <button onClick={() => navigate(target)} className="flex min-w-0 flex-1 items-center gap-3 text-left">
+        <div className="fixed inset-x-3 bottom-[calc(4.5rem+env(safe-area-inset-bottom))] z-20 mx-auto max-w-3xl sm:inset-x-6 lg:inset-x-auto lg:bottom-5 lg:left-[calc(50%+7.5rem)] lg:right-auto lg:mx-0 lg:w-[min(27rem,calc(100vw-18rem))] lg:-translate-x-1/2">
+            <div className="relative flex h-[4.5rem] items-center gap-3 overflow-hidden rounded-2xl border border-[var(--app-border)] bg-[var(--app-surface-1)] px-2.5 shadow-[var(--app-shadow)]">
+                <button
+                    type="button"
+                    onClick={() => void togglePlayback()}
+                    aria-label={playing ? `Pausar ${title}` : `Reproduzir ${title}`}
+                    className="grid h-11 w-11 shrink-0 place-items-center overflow-hidden rounded-xl bg-[var(--app-surface-2)] focus-visible:outline"
+                >
                     {station ? (
                         station.favicon ? (
                             <img
                                 src={station.favicon}
                                 alt=""
-                                className="h-10 w-10 shrink-0 rounded-xl object-cover"
+                                width={40} height={40} className="h-10 w-10 shrink-0 rounded-xl object-cover"
                                 onError={event => {
                                     event.currentTarget.onerror = null
                                     event.currentTarget.src = "/favicon.svg"
@@ -90,34 +95,36 @@ export function MiniPlayer({ navigate }: { navigate: (path: string) => void }) {
                             </span>
                         )
                     ) : track?.cover ? (
-                        <img src={track.cover} alt="" className="h-10 w-10 shrink-0 rounded-xl object-cover" />
+                        <img src={track.cover} alt="" width={40} height={40} className="h-10 w-10 shrink-0 rounded-xl object-cover" />
                     ) : (
-                        <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-white/[.05] text-zinc-400">
+                        <span className="flex h-11 w-11 shrink-0 items-center justify-center text-zinc-400">
                             <ListMusic size={19} />
                         </span>
                     )}
+                </button>
 
+                <button onClick={() => navigate(target)} aria-label={`Abrir ${title} no player`} className="flex min-w-0 min-h-11 flex-1 items-center text-left">
                     <span className="min-w-0">
                         <span className="block truncate text-xs font-semibold">{title}</span>
                         <span className="mt-0.5 block truncate text-[10px] text-zinc-400">{subtitle}</span>
                     </span>
                 </button>
 
-                <button onClick={() => navigate(target)} aria-label="Abrir player" className="hidden text-zinc-400 sm:block">
+                <button onClick={() => navigate(target)} aria-label="Abrir player" className="hidden h-11 w-11 place-items-center rounded-xl text-[var(--app-text-muted)] hover:bg-[var(--app-surface-2)] lg:grid">
                     {station ? <Radio size={18} /> : <ListMusic size={18} />}
                 </button>
 
                 <button
                     onClick={() => void togglePlayback()}
                     aria-label={playing ? (station ? "Pausar rádio" : "Pausar") : station ? "Reproduzir rádio" : "Reproduzir"}
-                    className="mr-1 rounded-full p-2.5 text-white transition hover:bg-white/10"
+                    className="mr-1 hidden h-11 w-11 place-items-center rounded-full text-[var(--app-text)] transition hover:bg-[var(--app-surface-2)] lg:grid"
                 >
                     {playing ? <Pause size={19} fill="currentColor" /> : <Play size={19} fill="currentColor" />}
                 </button>
 
                 {!station && (
                     <div className="absolute inset-x-0 bottom-0 h-0.5 bg-white/10">
-                        <div style={{ width: `${progress}%` }} className="h-full bg-orange-500 transition-[width]" />
+                        <div style={{ width: `${progress}%` }} className="h-full bg-[var(--app-accent)] shadow-[0_0_12px_rgba(255,106,26,.32)] transition-[width]" />
                     </div>
                 )}
             </div>

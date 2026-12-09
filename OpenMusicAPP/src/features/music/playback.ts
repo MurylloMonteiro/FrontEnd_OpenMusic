@@ -3,13 +3,29 @@ import {
     currentRadioStationKey,
     currentRadioStreamKey,
     currentTrackKey,
+    lastTrackKey,
     playbackQueueKey,
     playbackStreamKey,
     sameTrack,
     saveRecentRadio,
     saveRecentTrack,
     sharedAudio,
+    readPlaybackQueue,
 } from "@/features/music/music-storage"
+
+/** Acrescenta uma faixa à fila atual e dá feedback sem interromper a reprodução. */
+export function enqueueTrack(track: MusicResult): void {
+    const queue = readPlaybackQueue()
+    const tracks = queue?.tracks ?? []
+    if (tracks.some(item => sameTrack(item, track))) {
+        window.dispatchEvent(new CustomEvent("openmusic:toast", { detail: "Esta faixa já está na fila." }))
+        return
+    }
+    const updated = { tracks: [...tracks, track], index: queue?.index ?? -1 }
+    sessionStorage.setItem(playbackQueueKey, JSON.stringify(updated))
+    window.dispatchEvent(new Event("openmusic:queuechange"))
+    window.dispatchEvent(new CustomEvent("openmusic:toast", { detail: "Adicionada à fila." }))
+}
 
 /**
  * Solicita o stream de áudio da faixa à API, atualiza a sessão de reprodução,
@@ -34,6 +50,11 @@ export async function startPlayback(
         }
 
         sessionStorage.setItem(currentTrackKey, JSON.stringify(track))
+        try {
+            localStorage.setItem(lastTrackKey, JSON.stringify(track))
+        } catch {
+            // The current session can continue if persistent storage is unavailable.
+        }
         sessionStorage.setItem(playbackStreamKey, JSON.stringify(stream))
         sessionStorage.setItem(playbackQueueKey, JSON.stringify({ tracks: queue, index: queueIndex }))
         sessionStorage.removeItem(currentRadioStationKey)
