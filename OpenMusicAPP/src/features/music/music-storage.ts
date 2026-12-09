@@ -22,14 +22,14 @@ export const playbackPositionKey = "openmusic:playback-position"
 
 /** Temas rápidos exibidos na tela de busca. */
 export const searchThemes = [
-    { name: "Pop", color: "from-[#29201b] to-[#171615]" },
-    { name: "Rock", color: "from-[#29201b] to-[#171615]" },
-    { name: "Sertanejo", color: "from-[#29201b] to-[#171615]" },
-    { name: "Funk", color: "from-[#29201b] to-[#171615]" },
-    { name: "Forró", color: "from-[#29201b] to-[#171615]" },
-    { name: "Hip Hop", color: "from-[#29201b] to-[#171615]" },
-    { name: "Eletrônica", color: "from-[#29201b] to-[#171615]" },
-    { name: "MPB", color: "from-[#29201b] to-[#171615]" },
+    { name: "Pop" },
+    { name: "Rock" },
+    { name: "Sertanejo" },
+    { name: "Funk" },
+    { name: "Forró" },
+    { name: "Hip Hop" },
+    { name: "Eletrônica" },
+    { name: "MPB" },
 ]
 
 /** Playlist armazenada localmente (sincronizada ou em cache). */

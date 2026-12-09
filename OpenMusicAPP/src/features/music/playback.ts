@@ -5,6 +5,7 @@ import {
     currentTrackKey,
     lastTrackKey,
     playbackQueueKey,
+    playbackPositionKey,
     playbackStreamKey,
     sameTrack,
     saveRecentRadio,
@@ -64,6 +65,43 @@ export async function startPlayback(
 
         const audio = sharedAudio()
         if (audio) {
+            if (audio.src !== stream.url) {
+                let savedSeconds = 0
+                try {
+                    const saved = JSON.parse(localStorage.getItem(playbackPositionKey) ?? "null") as {
+                        id?: string
+                        sourceApplication?: string
+                        seconds?: number
+                    } | null
+                    if (
+                        saved?.id === track.id &&
+                        saved.sourceApplication === track.sourceApplication &&
+                        Number.isFinite(saved.seconds) &&
+                        (saved.seconds ?? 0) > 0
+                    ) {
+                        savedSeconds = saved.seconds ?? 0
+                    }
+                } catch {
+                    // Ignore an invalid saved position.
+                }
+
+                audio.dataset.openMusicRestoringPosition = "true"
+                audio.addEventListener(
+                    "loadedmetadata",
+                    () => {
+                        if (savedSeconds > 0 && Number.isFinite(audio.duration)) {
+                            audio.currentTime = Math.min(savedSeconds, Math.max(0, audio.duration - 1))
+                        }
+                        delete audio.dataset.openMusicRestoringPosition
+                    },
+                    { once: true },
+                )
+                audio.addEventListener(
+                    "error",
+                    () => delete audio.dataset.openMusicRestoringPosition,
+                    { once: true },
+                )
+            }
             audio.src = stream.url
             void audio.play().catch(() => undefined)
         }

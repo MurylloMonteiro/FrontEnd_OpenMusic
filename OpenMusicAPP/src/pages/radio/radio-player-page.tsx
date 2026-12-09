@@ -139,7 +139,7 @@ export function RadioPlayerPage() {
                     <div className="w-full max-w-md">
                         <div className="mb-7 text-center lg:text-left">
                             <p className="mb-2 inline-flex items-center gap-2 rounded-full bg-red-500/10 px-3 py-1 text-[9px] font-bold uppercase tracking-widest text-red-400">
-                                <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-red-500" /> Ao vivo
+                                <span className="h-1.5 w-1.5 rounded-full bg-red-500" /> Ao vivo
                             </p>
                             <h1 className="truncate text-2xl font-bold tracking-tight sm:text-3xl">{station?.name ?? "Rádio"}</h1>
                             <p className="mt-2 truncate text-sm text-zinc-400">
@@ -152,7 +152,7 @@ export function RadioPlayerPage() {
                             <button
                                 onClick={() => void togglePlayback()}
                                 aria-label={playing ? "Pausar rádio" : "Reproduzir rádio"}
-                                className="flex h-16 w-16 items-center justify-center rounded-full bg-[var(--app-accent)] text-[var(--app-accent-contrast)] shadow-[var(--app-player-shadow)] transition hover:scale-105 hover:bg-[var(--app-accent-hover)] active:scale-95"
+                                className="flex h-16 w-16 items-center justify-center rounded-full bg-[var(--app-accent)] text-[var(--app-accent-contrast)] transition hover:bg-[var(--app-accent-hover)] active:scale-95"
                             >
                                 {playing ? (
                                     <Pause size={25} fill="currentColor" />

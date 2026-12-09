@@ -71,11 +71,11 @@ export function MiniPlayer({ navigate }: { navigate: (path: string) => void }) {
 
     return (
         <div className="fixed inset-x-3 bottom-[calc(4.5rem+env(safe-area-inset-bottom))] z-20 mx-auto max-w-3xl sm:inset-x-6 lg:inset-x-auto lg:bottom-5 lg:left-[calc(50%+7.5rem)] lg:right-auto lg:mx-0 lg:w-[min(27rem,calc(100vw-18rem))] lg:-translate-x-1/2">
-            <div className="relative flex h-[4.5rem] items-center gap-3 overflow-hidden rounded-2xl border border-[var(--app-border)] bg-[var(--app-surface-1)] px-2.5 shadow-[var(--app-shadow)]">
+            <div className="relative flex h-[4.25rem] items-center gap-3 overflow-hidden rounded-2xl border border-[var(--app-border)] bg-[var(--app-surface-1)] px-2.5 shadow-[var(--app-shadow)] sm:px-3">
                 <button
                     type="button"
-                    onClick={() => void togglePlayback()}
-                    aria-label={playing ? `Pausar ${title}` : `Reproduzir ${title}`}
+                    onClick={() => navigate(target)}
+                    aria-label={`Abrir ${title} no player`}
                     className="grid h-11 w-11 shrink-0 place-items-center overflow-hidden rounded-xl bg-[var(--app-surface-2)] focus-visible:outline"
                 >
                     {station ? (
@@ -90,7 +90,7 @@ export function MiniPlayer({ navigate }: { navigate: (path: string) => void }) {
                                 }}
                             />
                         ) : (
-                            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-orange-950/50 text-orange-300">
+                            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[var(--app-surface-2)] text-[var(--app-accent-text)]">
                                 <Radio size={19} />
                             </span>
                         )
@@ -106,7 +106,7 @@ export function MiniPlayer({ navigate }: { navigate: (path: string) => void }) {
                 <button onClick={() => navigate(target)} aria-label={`Abrir ${title} no player`} className="flex min-w-0 min-h-11 flex-1 items-center text-left">
                     <span className="min-w-0">
                         <span className="block truncate text-xs font-semibold">{title}</span>
-                        <span className="mt-0.5 block truncate text-[10px] text-zinc-400">{subtitle}</span>
+                        <span className="mt-0.5 block truncate text-xs text-[var(--app-text-muted)]">{subtitle}</span>
                     </span>
                 </button>
 
@@ -117,14 +117,14 @@ export function MiniPlayer({ navigate }: { navigate: (path: string) => void }) {
                 <button
                     onClick={() => void togglePlayback()}
                     aria-label={playing ? (station ? "Pausar rádio" : "Pausar") : station ? "Reproduzir rádio" : "Reproduzir"}
-                    className="mr-1 hidden h-11 w-11 place-items-center rounded-full text-[var(--app-text)] transition hover:bg-[var(--app-surface-2)] lg:grid"
+                    className="mr-1 grid h-11 w-11 shrink-0 place-items-center rounded-full bg-[var(--app-accent)] text-[var(--app-accent-contrast)] transition hover:bg-[var(--app-accent-hover)]"
                 >
-                    {playing ? <Pause size={19} fill="currentColor" /> : <Play size={19} fill="currentColor" />}
+                    {playing ? <Pause size={18} fill="currentColor" /> : <Play size={18} fill="currentColor" />}
                 </button>
 
                 {!station && (
-                    <div className="absolute inset-x-0 bottom-0 h-0.5 bg-white/10">
-                        <div style={{ width: `${progress}%` }} className="h-full bg-[var(--app-accent)] shadow-[0_0_12px_rgba(255,106,26,.32)] transition-[width]" />
+                    <div className="absolute inset-x-0 bottom-0 h-0.5 bg-[var(--app-border)]">
+                        <div style={{ width: `${progress}%` }} className="h-full bg-[var(--app-accent)] transition-[width]" />
                     </div>
                 )}
             </div>

@@ -194,7 +194,7 @@ export function SearchPage() {
                                 key={theme.name}
                                 type="button"
                                 onClick={() => handleQueryChange(theme.name)}
-                                className={`group relative flex min-h-24 items-end overflow-hidden rounded-xl border border-[var(--app-border)] bg-gradient-to-br ${theme.color} p-4 text-left text-sm font-semibold text-white transition hover:border-[var(--app-accent)]/40 hover:-translate-y-0.5 focus-visible:outline`}
+                                className="group relative flex min-h-24 items-end overflow-hidden rounded-xl border border-[var(--app-border)] bg-[var(--app-surface-1)] p-4 text-left text-sm font-semibold text-[var(--app-text)] transition hover:bg-[var(--app-surface-2)] focus-visible:outline"
                             >
                                 <span className="absolute inset-y-0 left-0 w-1 bg-[var(--app-accent)] opacity-70 transition group-hover:w-1.5" />
                                 <span className="relative">{theme.name}</span>

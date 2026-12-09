@@ -50,13 +50,10 @@ export function ProfilePage() {
 
                 {error && <p role="alert" className="mb-4 rounded-xl border border-red-400/10 bg-red-950/40 p-3 text-xs text-red-300">{error}</p>}
 
-                <section aria-label="Dados da conta" className="relative isolate overflow-hidden rounded-[28px] border border-white/[.08] bg-[#171719] shadow-[0_24px_80px_rgba(0,0,0,.28)]">
-                    <div className="pointer-events-none absolute -right-24 -top-32 -z-10 h-80 w-80 rounded-full bg-orange-500/15 blur-[90px]" />
-                    <div className="pointer-events-none absolute -left-36 top-40 -z-10 h-64 w-64 rounded-full bg-rose-500/[.07] blur-[90px]" />
-
+                <section aria-label="Dados da conta" className="relative overflow-hidden rounded-2xl border border-[var(--app-border)] bg-[var(--app-surface-1)] shadow-[var(--app-shadow)]">
                     <div className="border-b border-white/[.07] p-5 sm:p-8">
                         <div className="flex items-center gap-4 sm:gap-5">
-                            <div className="grid h-[68px] w-[68px] shrink-0 place-items-center rounded-[23px] bg-gradient-to-br from-orange-300 via-orange-500 to-rose-600 text-lg font-bold text-white shadow-[0_10px_35px_rgba(234,88,12,.26)] ring-1 ring-white/20 sm:h-20 sm:w-20 sm:rounded-[27px] sm:text-xl">
+                            <div className="grid h-[68px] w-[68px] shrink-0 place-items-center rounded-xl bg-[var(--app-accent)] text-lg font-bold text-[var(--app-accent-contrast)] sm:h-20 sm:w-20 sm:text-xl">
                                 {initials}
                             </div>
                             <div className="min-w-0 flex-1">
@@ -104,7 +101,7 @@ export function ProfilePage() {
                                 <ul className="max-h-72 divide-y divide-white/[.06] overflow-y-auto rounded-2xl border border-white/[.07] bg-black/15">
                                     {playlists.map((playlist, index) => (
                                         <li key={playlist.id} className="flex items-center gap-3 px-4 py-3.5 text-sm text-zinc-300">
-                                            <span className="grid h-8 w-8 shrink-0 place-items-center rounded-xl bg-gradient-to-br from-orange-500/20 to-rose-500/10 text-orange-200"><ListMusic size={15} /></span>
+                                            <span className="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-[var(--app-surface-2)] text-[var(--app-accent-text)]"><ListMusic size={15} /></span>
                                             <span className="min-w-0 flex-1 truncate">{playlist.name}</span>
                                             <span className="text-[10px] tabular-nums text-zinc-600">{String(index + 1).padStart(2, "0")}</span>
                                         </li>

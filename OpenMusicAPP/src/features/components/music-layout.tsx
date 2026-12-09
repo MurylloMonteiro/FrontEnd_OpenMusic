@@ -54,7 +54,7 @@ export function MusicLayout({ children }: { children: ReactNode }) {
                                 const active = isNavItemActive(pathname, path)
                                 return (
                                     <button key={path} onClick={() => navigate(path)} aria-current={active ? "page" : undefined}
-                                        className={`relative flex min-h-11 items-center gap-3 rounded-xl px-3 text-sm font-medium transition-colors ${active ? "bg-[var(--app-surface-2)] text-[var(--app-accent-text)] shadow-[0_0_24px_rgba(255,106,26,.10)]" : "text-[var(--app-text-muted)] hover:bg-[var(--app-surface-1)] hover:text-[var(--app-text)]"}`}>
+                                        className={`relative flex min-h-11 items-center gap-3 rounded-xl px-3 text-sm font-medium transition-colors ${active ? "bg-[var(--app-surface-2)] font-semibold text-[var(--app-accent-text)]" : "text-[var(--app-text-muted)] hover:bg-[var(--app-surface-1)] hover:text-[var(--app-text)]"}`}>
                                         {active && <span className="absolute inset-y-2 left-0 w-0.5 rounded-full bg-[var(--app-accent)]" />}
                                         <Icon size={18} strokeWidth={active ? 2.2 : 1.8} />{label}
                                     </button>

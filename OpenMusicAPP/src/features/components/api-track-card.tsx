@@ -1,5 +1,5 @@
 import { useState } from "react"
-import { ListMusic, MoreHorizontal, Play } from "lucide-react"
+import { ListMusic, MoreHorizontal } from "lucide-react"
 import type { MusicResult } from "@/lib/openMusicApi"
 import { enqueueTrack } from "@/features/music/playback"
 
@@ -19,7 +19,6 @@ export function ApiTrackCard({ track, onPlay, compact = false }: ApiTrackCardPro
                 className={`min-w-0 text-left focus-visible:outline ${compact ? "flex min-h-11 flex-1 items-center gap-3" : "block w-full"}`}>
                 <span className={`relative flex shrink-0 items-center justify-center overflow-hidden bg-[var(--app-surface-2)] ${compact ? "h-12 w-12 rounded-lg" : "mb-3 aspect-square w-full rounded-lg"}`}>
                     {track.cover ? <img src={track.cover} alt="" loading="lazy" width={220} height={220} className="h-full w-full object-cover" /> : <ListMusic className={compact ? "h-5 w-5 text-[var(--app-text-muted)]" : "h-10 w-10 text-[var(--app-text-muted)]"} />}
-                    {!compact && <span className="absolute bottom-2 right-2 grid h-11 w-11 translate-y-1 place-items-center rounded-full bg-[var(--app-accent)] text-[var(--app-accent-contrast)] opacity-0 shadow-[var(--app-player-shadow)] transition duration-200 group-hover:translate-y-0 group-hover:opacity-100 group-focus-within:translate-y-0 group-focus-within:opacity-100"><Play size={18} fill="currentColor" className="translate-x-px" /></span>}
                 </span>
                 <span className="block min-w-0 flex-1">
                     <span className="block truncate text-[13px] font-medium text-[var(--app-text)]">{track.title}</span>

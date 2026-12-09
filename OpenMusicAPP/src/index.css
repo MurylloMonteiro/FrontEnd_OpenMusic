@@ -44,9 +44,22 @@
     --app-accent-hover: #ff8140;
     --app-accent-text: #ff9b68;
     --app-accent-contrast: #17110d;
-    --app-shadow: 0 12px 36px rgb(0 0 0 / 24%);
-    --app-player-shadow: 0 8px 28px rgb(255 106 26 / 28%);
+    --app-shadow: 0 12px 32px rgb(0 0 0 / 22%);
     --font-sans: 'Geist Variable', sans-serif;
+    --app-font-caption: 0.75rem;
+    --app-font-body: 0.875rem;
+    --app-font-title: 1rem;
+    --app-font-display: 1.5rem;
+    --app-space-1: 4px;
+    --app-space-2: 8px;
+    --app-space-3: 12px;
+    --app-space-4: 16px;
+    --app-space-6: 24px;
+    --app-space-8: 32px;
+    --app-radius-control: 8px;
+    --app-radius-card: 12px;
+    --app-radius-panel: 16px;
+    --app-radius-pill: 999px;
     --radius: 0.75rem;
 }
 
@@ -62,8 +75,7 @@
     --app-accent-hover: #c94a08;
     --app-accent-text: #c2410c;
     --app-accent-contrast: #17110d;
-    --app-shadow: 0 8px 24px rgb(86 53 24 / 8%);
-    --app-player-shadow: 0 5px 16px rgb(139 67 22 / 12%);
+    --app-shadow: 0 10px 28px rgb(20 20 22 / 8%);
 }
 
 @media (prefers-color-scheme: light) {
@@ -79,8 +91,7 @@
         --app-accent-hover: #c94a08;
         --app-accent-text: #c2410c;
         --app-accent-contrast: #17110d;
-        --app-shadow: 0 8px 24px rgb(86 53 24 / 8%);
-        --app-player-shadow: 0 5px 16px rgb(139 67 22 / 12%);
+        --app-shadow: 0 10px 28px rgb(20 20 22 / 8%);
     }
 }
 
@@ -118,6 +129,34 @@
     [role="button"]:focus-visible {
         outline: 2px solid var(--app-accent) !important;
         outline-offset: 3px;
+    }
+
+    .player-progress {
+        height: 4px;
+        border-radius: 999px;
+        transition: height 160ms ease-out;
+    }
+
+    .player-progress:hover,
+    .player-progress:focus-visible {
+        height: 7px;
+    }
+
+    .player-progress::-webkit-slider-thumb {
+        width: 12px;
+        height: 12px;
+        border: 0;
+        border-radius: 999px;
+        background: var(--app-accent);
+        appearance: none;
+    }
+
+    .player-progress::-moz-range-thumb {
+        width: 12px;
+        height: 12px;
+        border: 0;
+        border-radius: 999px;
+        background: var(--app-accent);
     }
 
     ::selection {
@@ -172,7 +211,6 @@
 [data-theme="light"] button[class*="bg-orange-"] {
     background-color: var(--app-accent) !important;
     color: var(--app-accent-contrast) !important;
-    box-shadow: var(--app-player-shadow);
 }
 
 @media (prefers-reduced-motion: reduce) {

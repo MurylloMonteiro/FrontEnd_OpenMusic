@@ -399,7 +399,7 @@ export function ChatbotWidget({ navigate, onPlaybackError }: ChatbotWidgetProps)
                     aria-label="Chat de música"
                     aria-modal="true"
                     role="dialog"
-                    className="fixed bottom-24 right-4 z-50 flex h-[min(32rem,calc(100dvh-8rem))] w-[min(24rem,calc(100vw-2rem))] flex-col overflow-hidden rounded-2xl border border-white/10 bg-[#171719] shadow-2xl shadow-black/60 sm:bottom-24 sm:right-6"
+                    className="fixed bottom-24 right-4 z-50 flex h-[min(32rem,calc(100dvh-8rem))] w-[min(24rem,calc(100vw-2rem))] flex-col overflow-hidden rounded-2xl border border-white/10 bg-[#171719] shadow-[var(--app-shadow)] sm:bottom-24 sm:right-6"
                 >
                     <header className="flex items-center justify-between border-b border-white/[.07] px-4 py-3">
                         <div>
@@ -537,7 +537,7 @@ export function ChatbotWidget({ navigate, onPlaybackError }: ChatbotWidgetProps)
                     aria-label="Conversar com o assistente musical"
                     aria-expanded={false}
                     onClick={() => setOpen(true)}
-                    className="fixed bottom-[calc(9.5rem+env(safe-area-inset-bottom))] right-4 z-40 flex h-12 w-12 items-center justify-center rounded-full border border-white/10 bg-[#252527] text-orange-300 shadow-lg shadow-black/30 transition hover:scale-105 hover:bg-[#323234] sm:bottom-6 sm:right-6"
+                    className="fixed bottom-[calc(9.5rem+env(safe-area-inset-bottom))] right-4 z-40 flex h-12 w-12 items-center justify-center rounded-full border border-white/10 bg-[#252527] text-orange-300 shadow-[var(--app-shadow)] transition hover:scale-105 hover:bg-[#323234] sm:bottom-6 sm:right-6"
                 >
                     <MessageCircle size={20} />
                 </button>
