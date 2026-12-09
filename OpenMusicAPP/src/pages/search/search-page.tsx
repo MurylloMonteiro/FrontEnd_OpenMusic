@@ -145,7 +145,7 @@ export function SearchPage() {
                     placeholder="Artistas, músicas, álbuns..."
                     className="w-full bg-transparent text-sm text-[var(--app-text)] outline-none placeholder:text-[var(--app-text-muted)]"
                 />
-                {query && <button type="button" aria-label="Limpar busca" onClick={() => handleQueryChange("")} className="grid h-10 w-10 shrink-0 place-items-center rounded-full hover:bg-[var(--app-surface-2)]"><X size={17} /></button>}
+                {query && <button type="button" aria-label="Limpar busca" onClick={() => handleQueryChange("")} className="grid h-11 w-11 shrink-0 place-items-center rounded-full hover:bg-[var(--app-surface-2)]"><X size={17} /></button>}
             </label>
 
             {query.trim() ? (
@@ -206,7 +206,7 @@ export function SearchPage() {
 
             {trackToAdd && (
                 <div
-                    className="fixed inset-0 z-40 flex items-end justify-center overflow-x-hidden bg-black/70 p-4 sm:items-center"
+                    className="fixed inset-0 z-40 flex items-end justify-center overflow-x-hidden bg-black/70 p-3 pb-[calc(1rem+env(safe-area-inset-bottom))] sm:items-center sm:p-5"
                     role="dialog"
                     aria-modal="true"
                     aria-label="Escolher playlist"

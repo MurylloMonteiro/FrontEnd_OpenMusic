@@ -186,7 +186,7 @@ export function RadioPage() {
                                     onClick={() => void openStation(station)}
                                     disabled={Boolean(openingUuid)}
                                     aria-label={`Tocar ${station.name}`}
-                                    className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-orange-600 text-white transition hover:bg-orange-500 disabled:opacity-50"
+                                    className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-orange-600 text-white transition hover:bg-orange-500 disabled:opacity-50"
                                 >
                                     {openingUuid === station.stationuuid ? (
                                         <span className="text-[9px]">…</span>

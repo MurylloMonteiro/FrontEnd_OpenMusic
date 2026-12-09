@@ -93,7 +93,7 @@ export function PlaylistPage() {
     return (
         <MusicLayout>
             <div className="mb-4">
-                <button onClick={() => navigate(-1)} aria-label="Voltar" className="p-1">
+                <button onClick={() => navigate(-1)} aria-label="Voltar" className="grid h-11 w-11 place-items-center rounded-full text-[var(--app-text-muted)] hover:bg-[var(--app-surface-2)] hover:text-[var(--app-text)]">
                     <ArrowLeft size={18} />
                 </button>
             </div>

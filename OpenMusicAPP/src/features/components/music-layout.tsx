@@ -70,8 +70,8 @@ export function MusicLayout({ children }: { children: ReactNode }) {
             )}
 
             <main
-                className={`mx-auto max-w-5xl px-5 sm:px-8 lg:ml-60 lg:mr-auto lg:max-w-7xl lg:px-12 ${
-                    isPlayer ? "min-h-[100dvh] overflow-y-auto pb-8 pt-3 lg:ml-0" : "pb-40 pt-5 sm:pt-8 lg:pb-32 lg:pt-10"
+                className={`mx-auto min-w-0 max-w-5xl px-4 sm:px-8 lg:ml-60 lg:mr-auto lg:max-w-7xl lg:px-12 ${
+                    isPlayer ? "min-h-[100dvh] overflow-x-hidden overflow-y-auto pb-8 pt-3 lg:ml-0" : "pb-[calc(10rem+env(safe-area-inset-bottom))] pt-5 sm:pt-8 lg:pb-32 lg:pt-10"
                 }`}
             >
                 {children}

@@ -66,8 +66,8 @@ export function LibraryPage() {
 
     return (
         <MusicLayout>
-            <div className="mb-6 flex items-end justify-between gap-4">
-                <div>
+            <div className="mb-6 flex min-w-0 items-end justify-between gap-3 sm:gap-4">
+                <div className="min-w-0">
                     <p className="mb-1 text-[10px] font-semibold uppercase tracking-[.18em] text-[var(--app-accent-text)]">Sua coleção</p>
                     <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">Biblioteca</h1>
                     <p className="mt-1 text-sm text-[var(--app-text-muted)]">Playlists e músicas que você guardou.</p>
@@ -76,7 +76,7 @@ export function LibraryPage() {
                 <button
                     onClick={() => setCreating(value => !value)}
                     aria-expanded={creating}
-                    className="flex min-h-11 shrink-0 items-center gap-2 rounded-full bg-[var(--app-accent)] px-4 text-sm font-semibold text-[var(--app-accent-contrast)] transition hover:bg-[var(--app-accent-hover)]"
+                    className="flex min-h-11 shrink-0 items-center gap-2 rounded-full bg-[var(--app-accent)] px-3 text-xs font-semibold text-[var(--app-accent-contrast)] transition hover:bg-[var(--app-accent-hover)] sm:px-4 sm:text-sm"
                 >
                     <Plus size={17} /> <span className="hidden sm:inline">Nova playlist</span><span className="sm:hidden">Criar</span>
                 </button>

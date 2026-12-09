@@ -103,12 +103,12 @@ export function RadioPlayerPage() {
 
     return (
         <MusicLayout>
-            <div className="relative mx-auto flex h-full max-w-xl flex-col justify-between overflow-hidden rounded-[2rem] px-1 py-2 sm:px-5 lg:max-w-5xl lg:flex-row lg:items-center lg:justify-center lg:gap-16">
-                <div className="relative flex shrink-0 items-center justify-between lg:absolute lg:inset-x-5 lg:top-5">
+            <div className="relative mx-auto flex min-h-[calc(100dvh-1.5rem)] w-full max-w-6xl flex-col justify-start gap-5 px-1 py-3 sm:px-5 xl:flex-row xl:items-center xl:justify-center xl:gap-12 xl:px-10">
+                <div className="relative flex shrink-0 items-center justify-between xl:absolute xl:inset-x-5 xl:top-5">
                     <button
                         onClick={() => navigate("/radio")}
                         aria-label="Voltar às estações"
-                        className="rounded-full border border-white/10 bg-white/[.04] p-2.5 text-zinc-300 transition hover:bg-white/10"
+                        className="grid h-11 w-11 place-items-center rounded-full border border-white/10 bg-white/[.04] text-zinc-300 transition hover:bg-white/10"
                     >
                         <ArrowLeft size={18} />
                     </button>
@@ -119,8 +119,8 @@ export function RadioPlayerPage() {
                     <span className="w-10" />
                 </div>
 
-                <div className="relative mx-auto flex w-full min-h-0 flex-1 flex-col items-center justify-center gap-6 py-5 lg:flex-row lg:gap-16">
-                    <div className="flex aspect-square w-[min(100%,36dvh)] items-center justify-center overflow-hidden rounded-2xl border border-[var(--app-border)] bg-[var(--app-surface-1)] text-[var(--app-accent-text)] lg:w-[min(42vw,60dvh)]">
+                <div className="relative mx-auto flex w-full min-w-0 flex-1 flex-col items-center justify-center gap-6 py-3 xl:flex-row xl:gap-12">
+                    <div className="flex aspect-square w-[min(78vw,28rem)] shrink-0 items-center justify-center overflow-hidden rounded-2xl border border-[var(--app-border)] bg-[var(--app-surface-1)] text-[var(--app-accent-text)] xl:w-[min(42vw,60dvh)]">
                         {station?.favicon ? (
                             <img
                                 src={station.favicon}
@@ -136,8 +136,8 @@ export function RadioPlayerPage() {
                         )}
                     </div>
 
-                    <div className="w-full max-w-md">
-                        <div className="mb-7 text-center lg:text-left">
+                    <div className="w-full max-w-md min-w-0">
+                        <div className="mb-7 text-center xl:text-left">
                             <p className="mb-2 inline-flex items-center gap-2 rounded-full bg-red-500/10 px-3 py-1 text-[9px] font-bold uppercase tracking-widest text-red-400">
                                 <span className="h-1.5 w-1.5 rounded-full bg-red-500" /> Ao vivo
                             </p>
@@ -152,7 +152,7 @@ export function RadioPlayerPage() {
                             <button
                                 onClick={() => void togglePlayback()}
                                 aria-label={playing ? "Pausar rádio" : "Reproduzir rádio"}
-                                className="flex h-16 w-16 items-center justify-center rounded-full bg-[var(--app-accent)] text-[var(--app-accent-contrast)] transition hover:bg-[var(--app-accent-hover)] active:scale-95"
+                                className="flex h-16 w-16 shrink-0 items-center justify-center rounded-full bg-[var(--app-accent)] text-[var(--app-accent-contrast)] transition hover:bg-[var(--app-accent-hover)] active:scale-95"
                             >
                                 {playing ? (
                                     <Pause size={25} fill="currentColor" />
@@ -162,7 +162,7 @@ export function RadioPlayerPage() {
                             </button>
                         </div>
 
-                        <div className="mt-7 flex items-center gap-3">
+                        <div className="mt-7 flex min-w-0 items-center gap-3">
                             <span className="text-[10px] text-zinc-500">Volume</span>
                             <input
                                 aria-label="Volume da rádio"
@@ -172,7 +172,7 @@ export function RadioPlayerPage() {
                                 step={0.01}
                                 value={volume}
                                 onChange={event => setVolume(Number(event.target.value))}
-                                className="h-1.5 flex-1 cursor-pointer accent-orange-500"
+                                className="h-1.5 min-w-0 flex-1 cursor-pointer accent-orange-500"
                             />
                             <span className="w-8 text-right text-[10px] tabular-nums text-zinc-500">
                                 {Math.round(volume * 100)}%

@@ -399,7 +399,7 @@ export function ChatbotWidget({ navigate, onPlaybackError }: ChatbotWidgetProps)
                     aria-label="Chat de música"
                     aria-modal="true"
                     role="dialog"
-                    className="fixed bottom-24 right-4 z-50 flex h-[min(32rem,calc(100dvh-8rem))] w-[min(24rem,calc(100vw-2rem))] flex-col overflow-hidden rounded-2xl border border-white/10 bg-[#171719] shadow-[var(--app-shadow)] sm:bottom-24 sm:right-6"
+                    className="fixed bottom-[calc(4.75rem+env(safe-area-inset-bottom))] left-3 right-3 z-50 flex h-[min(32rem,calc(100dvh-8rem))] w-auto flex-col overflow-hidden rounded-2xl border border-white/10 bg-[#171719] shadow-[var(--app-shadow)] sm:bottom-6 sm:left-auto sm:right-6 sm:h-[min(32rem,calc(100dvh-3rem))] sm:w-[min(24rem,calc(100vw-3rem))]"
                 >
                     <header className="flex items-center justify-between border-b border-white/[.07] px-4 py-3">
                         <div>
@@ -502,7 +502,7 @@ export function ChatbotWidget({ navigate, onPlaybackError }: ChatbotWidgetProps)
                                 title={recording ? "Parar gravação" : "Gravar mensagem de voz"}
                                 onClick={() => void toggleRecording()}
                                 disabled={busy}
-                                className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-white/10 transition disabled:opacity-40 ${
+                                className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-white/10 transition disabled:opacity-40 ${
                                     recording ? "bg-red-600 text-white" : "bg-white/[.05] text-zinc-300 hover:bg-white/10"
                                 }`}
                             >
@@ -515,14 +515,14 @@ export function ChatbotWidget({ navigate, onPlaybackError }: ChatbotWidgetProps)
                                 aria-label="Mensagem para o assistente"
                                 placeholder="Digite uma mensagem…"
                                 disabled={busy || recording}
-                                className="h-10 min-w-0 flex-1 rounded-xl border border-white/10 bg-black/20 px-3 text-xs text-white outline-none placeholder:text-zinc-600 focus:border-orange-500 disabled:opacity-50"
+                                className="h-11 min-w-0 flex-1 rounded-xl border border-white/10 bg-black/20 px-3 text-xs text-white outline-none placeholder:text-zinc-600 focus:border-orange-500 disabled:opacity-50"
                             />
 
                             <button
                                 type="submit"
                                 aria-label="Enviar mensagem"
                                 disabled={!input.trim() || busy || recording}
-                                className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-orange-600 text-white transition hover:bg-orange-500 disabled:opacity-40"
+                                className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-orange-600 text-white transition hover:bg-orange-500 disabled:opacity-40"
                             >
                                 <Send size={16} />
                             </button>

@@ -39,19 +39,19 @@ export function ProfilePage() {
     return (
         <MusicLayout>
             <div className="mx-auto max-w-3xl">
-                <header className="mb-7 flex items-end justify-between gap-4">
-                    <div>
+                <header className="mb-7 flex min-w-0 items-start justify-between gap-3 sm:items-end sm:gap-4">
+                    <div className="min-w-0 flex-1">
                         <p className="mb-2 text-[11px] font-semibold uppercase tracking-[.24em] text-orange-400">Sua conta</p>
                         <h1 className="text-3xl font-bold tracking-tight sm:text-4xl">Perfil</h1>
                         <p className="mt-2 text-sm text-zinc-400">Seus dados e sua coleção musical.</p>
                     </div>
-                    <span className="mb-1 grid h-11 w-11 shrink-0 place-items-center rounded-2xl border border-orange-400/15 bg-orange-500/10 text-orange-300"><UserRound size={19} /></span>
+                    <span className="mt-1 grid h-11 w-11 shrink-0 place-items-center rounded-xl border border-[var(--app-border)] bg-[var(--app-surface-1)] text-[var(--app-accent-text)] sm:mb-1"><UserRound size={19} /></span>
                 </header>
 
                 {error && <p role="alert" className="mb-4 rounded-xl border border-red-400/10 bg-red-950/40 p-3 text-xs text-red-300">{error}</p>}
 
                 <section aria-label="Dados da conta" className="relative overflow-hidden rounded-2xl border border-[var(--app-border)] bg-[var(--app-surface-1)] shadow-[var(--app-shadow)]">
-                    <div className="border-b border-white/[.07] p-5 sm:p-8">
+                    <div className="border-b border-[var(--app-border)] p-4 sm:p-8">
                         <div className="flex items-center gap-4 sm:gap-5">
                             <div className="grid h-[68px] w-[68px] shrink-0 place-items-center rounded-xl bg-[var(--app-accent)] text-lg font-bold text-[var(--app-accent-contrast)] sm:h-20 sm:w-20 sm:text-xl">
                                 {initials}
@@ -65,7 +65,7 @@ export function ProfilePage() {
                         </div>
                     </div>
 
-                    <div className="grid gap-6 p-5 sm:p-8 md:grid-cols-[.9fr_1.1fr]">
+                    <div className="grid min-w-0 gap-5 p-4 sm:gap-6 sm:p-8 md:grid-cols-[minmax(0,.9fr)_minmax(0,1.1fr)]">
                         <div>
                             <div className="mb-3">
                                 <p className="text-[10px] font-semibold uppercase tracking-[.2em] text-zinc-500">Dados da conta</p>

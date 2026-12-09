@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react"
 import { useNavigate } from "react-router-dom"
-import { ArrowLeft, Heart, ListMusic, Pause, Play, Repeat, Shuffle, SkipBack, SkipForward, Volume2, X } from "lucide-react"
+import { ArrowLeft, Heart, ListMusic, Pause, Play, Repeat, Shuffle, SkipBack, SkipForward, X } from "lucide-react"
 import { addMusicToPlaylist, findAudioStream, getPlaylists, requestPlayback, type MusicResult } from "@/lib/openMusicApi"
 import { hasSession } from "@/lib/auth"
 import {
@@ -32,9 +32,9 @@ function readStoredTrack(): MusicResult | null {
 function readSavedVolume(): number {
     try {
         const saved = Number(localStorage.getItem("openmusic:volume"))
-        return Number.isFinite(saved) && saved >= 0 && saved <= 1 ? saved : 0.8
+        return Number.isFinite(saved) && saved >= 0 && saved <= 1 ? saved : 1
     } catch {
-        return 0.8
+        return 1
     }
 }
 
@@ -79,7 +79,7 @@ export function PlayerPage() {
     const [queueOpen, setQueueOpen] = useState(false)
     const [shuffle, setShuffle] = useState(false)
     const [repeat, setRepeat] = useState(false)
-    const [volume, setVolume] = useState(readSavedVolume)
+    const [volume] = useState(readSavedVolume)
     const lastPositionSavedAt = useRef(0)
     const isRestoringPosition = useRef(false)
     const originalQueue = useRef<{ tracks: MusicResult[]; index: number } | null>(null)
@@ -405,36 +405,44 @@ export function PlayerPage() {
     return (
         <MusicLayout>
             <div
-                className="mx-auto flex min-h-[calc(100dvh-2rem)] w-full max-w-6xl flex-col px-1 py-3 sm:px-5 lg:min-h-[calc(100dvh-2rem)] lg:px-10"
-                onTouchStart={event => {
-                    touchStartY.current = event.touches[0]?.clientY ?? null
-                }}
-                onTouchEnd={event => {
-                    const startY = touchStartY.current
-                    const endY = event.changedTouches[0]?.clientY
-                    touchStartY.current = null
-                    if (window.innerWidth < 1024 && startY !== null && endY !== undefined && endY - startY > 120) {
-                        navigate(-1)
-                    }
-                }}
+                className="mx-auto flex min-h-[calc(100dvh-2rem)] w-full min-w-0 max-w-6xl flex-col justify-[safe_center] px-1 py-2 sm:px-5 lg:px-10"
             >
-                <div className="flex shrink-0 items-center justify-between border-b border-[var(--app-border)] pb-4">
-                    <button
-                        onClick={() => navigate(-1)}
-                        aria-label="Voltar"
-                        className="grid h-11 w-11 place-items-center rounded-full border border-[var(--app-border)] bg-[var(--app-surface-1)] text-[var(--app-text-muted)] transition hover:bg-[var(--app-surface-2)] hover:text-[var(--app-text)]"
+                <div className="flex shrink-0 flex-col items-center border-b border-[var(--app-border)] pb-2">
+                    <div
+                        className="mb-1 grid h-4 w-12 place-items-center sm:hidden"
+                        aria-label="Arraste para baixo para voltar"
+                        onTouchStart={event => {
+                            touchStartY.current = event.touches[0]?.clientY ?? null
+                        }}
+                        onTouchEnd={event => {
+                            const startY = touchStartY.current
+                            const endY = event.changedTouches[0]?.clientY
+                            touchStartY.current = null
+                            if (startY !== null && endY !== undefined && endY - startY > 48) {
+                                navigate(-1)
+                            }
+                        }}
                     >
-                        <ArrowLeft size={18} />
-                    </button>
-                    <div className="text-center">
-                        <p className="text-xs font-semibold uppercase tracking-[.16em] text-[var(--app-accent-text)]">Tocando agora</p>
-                        <p className="mt-1 text-xs text-[var(--app-text-muted)]">OpenMusic</p>
+                        <span className="h-1 w-8 rounded-full bg-[var(--app-text-muted)]/40" />
                     </div>
-                    <span aria-hidden="true" className="h-11 w-11" />
+                    <div className="flex w-full items-center justify-between">
+                        <button
+                            onClick={() => navigate(-1)}
+                            aria-label="Voltar"
+                            className="grid h-11 w-11 place-items-center rounded-full border border-[var(--app-border)] bg-[var(--app-surface-1)] text-[var(--app-text-muted)] transition hover:bg-[var(--app-surface-2)] hover:text-[var(--app-text)]"
+                        >
+                            <ArrowLeft size={18} />
+                        </button>
+                        <div className="text-center">
+                            <p className="text-xs font-semibold uppercase tracking-[.16em] text-[var(--app-accent-text)]">Tocando agora</p>
+                            <p className="mt-1 text-xs text-[var(--app-text-muted)]">OpenMusic</p>
+                        </div>
+                        <span aria-hidden="true" className="h-11 w-11" />
+                    </div>
                 </div>
 
-                <div className="mx-auto grid w-full flex-1 content-center items-center gap-8 py-7 lg:grid-cols-[minmax(0,1.1fr)_minmax(360px,.9fr)] lg:gap-14 lg:py-10">
-                    <div className="mx-auto flex aspect-square w-[min(78vw,28rem)] items-center justify-center overflow-hidden rounded-2xl border border-[var(--app-border)] bg-[var(--app-surface-2)] lg:w-full lg:max-w-[min(42vw,34rem)]">
+                <div className="mx-auto grid w-full min-w-0 content-[safe_center] items-center gap-4 py-2 md:gap-6 md:py-4 xl:grid-cols-[minmax(0,1.1fr)_minmax(360px,.9fr)] xl:gap-14 xl:py-10">
+                    <div className="mx-auto flex aspect-square w-[min(68vw,30dvh,24rem)] items-center justify-center overflow-hidden rounded-2xl border border-[var(--app-border)] bg-[var(--app-surface-2)] md:w-[min(68vw,40dvh,24rem)] xl:w-full xl:max-w-[min(42vw,34rem)]">
                         {cover ? (
                             <img src={cover} alt={`Capa de ${title}`} width={640} height={640} className="h-full w-full object-cover" />
                         ) : (
@@ -445,8 +453,8 @@ export function PlayerPage() {
                         )}
                     </div>
 
-                    <div className="mx-auto w-full max-w-xl">
-                        <div className="mb-8 flex items-center justify-between gap-4">
+                    <div className="mx-auto w-full min-w-0 max-w-xl">
+                        <div className="mb-4 flex min-w-0 items-center justify-between gap-2 sm:gap-4 xl:mb-8">
                             <div className="min-w-0">
                                 <h1 className="truncate text-2xl font-semibold tracking-tight text-[var(--app-text)] sm:text-3xl">{title}</h1>
                                 <p className="mt-2 truncate text-base text-[var(--app-text-muted)]">{artist}</p>
@@ -506,7 +514,7 @@ export function PlayerPage() {
                             </div>
                         </div>
 
-                        <div className="mt-6 flex items-center justify-center gap-2 sm:gap-4">
+                        <div className="mt-3 flex items-center justify-center gap-1 max-[359px]:gap-0 sm:gap-4 xl:mt-6">
                             <button onClick={toggleShuffle} aria-label={shuffle ? "Desativar aleatório" : "Ativar aleatório"} aria-pressed={shuffle} disabled={!queue?.tracks.length} className={`grid h-11 w-11 place-items-center rounded-full transition ${shuffle ? "text-[var(--app-accent-text)]" : "text-[var(--app-text-muted)] hover:text-[var(--app-text)]"} disabled:opacity-40`}>
                                 <Shuffle size={17} />
                             </button>
@@ -523,7 +531,7 @@ export function PlayerPage() {
                                 onClick={() => void togglePlayback()}
                                 disabled={!audioUrl}
                                 aria-label={playing ? "Pausar" : "Tocar"}
-                                className="flex h-[4.5rem] w-[4.5rem] shrink-0 items-center justify-center rounded-full bg-[var(--app-accent)] text-[var(--app-accent-contrast)] transition hover:bg-[var(--app-accent-hover)] active:scale-95 disabled:opacity-50"
+                                className="flex h-[4.5rem] w-[4.5rem] shrink-0 items-center justify-center rounded-full bg-[var(--app-accent)] text-[var(--app-accent-contrast)] transition hover:bg-[var(--app-accent-hover)] active:scale-95 disabled:opacity-50 max-[359px]:h-[3.75rem] max-[359px]:w-[3.75rem]"
                             >
                                 {playing ? (
                                     <Pause size={25} fill="currentColor" />
@@ -545,12 +553,11 @@ export function PlayerPage() {
                             </button>
                         </div>
 
-                        <div className="mt-7 flex items-center justify-between gap-4 border-t border-[var(--app-border)] pt-4">
-                            <label className="flex min-w-0 flex-1 items-center gap-3 text-[var(--app-text-muted)]"><Volume2 size={16} className="shrink-0" /><input aria-label="Volume" type="range" min={0} max={1} step={0.01} value={volume} onChange={event => setVolume(Number(event.target.value))} className="h-1.5 w-full cursor-pointer accent-[var(--app-accent)]" /></label>
+                        <div className="mt-4 flex justify-end gap-4 border-t border-[var(--app-border)] pt-2 xl:mt-7 xl:pt-4">
                             <button type="button" onClick={() => setQueueOpen(true)} aria-label="Abrir fila de reprodução" className="relative flex min-h-11 items-center gap-2 rounded-full border border-[var(--app-border)] px-4 text-sm font-medium text-[var(--app-text-muted)] transition hover:bg-[var(--app-surface-2)] hover:text-[var(--app-text)]"><ListMusic size={17} /> Fila <span className="rounded-full bg-[var(--app-surface-2)] px-2 py-1 text-xs tabular-nums">{queue?.tracks.length ?? 0}</span></button>
                         </div>
 
-                        <div className="mt-4 flex min-h-11 items-center justify-between gap-3 text-xs text-[var(--app-text-muted)]">
+                        <div className="mt-1 flex min-h-11 min-w-0 items-center justify-between gap-2 text-xs text-[var(--app-text-muted)] xl:mt-4">
                             <span role="status">{playlistMessage || audioStatus}</span>
                             {(audioUrl || (current && audioStatus)) && (
                                 <button
@@ -567,7 +574,7 @@ export function PlayerPage() {
             </div>
 
             {queueOpen && (
-                <div className="fixed inset-0 z-40 flex items-end justify-center bg-black/65 p-0 sm:items-center sm:p-5" role="dialog" aria-modal="true" aria-label="Fila de reprodução">
+                <div className="fixed inset-0 z-40 flex items-end justify-center bg-black/65 p-0 pb-[env(safe-area-inset-bottom)] sm:items-center sm:p-5" role="dialog" aria-modal="true" aria-label="Fila de reprodução">
                     <section className="w-full max-w-lg overflow-hidden rounded-t-2xl border border-[var(--app-border)] bg-[var(--app-surface-1)] sm:rounded-2xl">
                         <header className="flex items-center justify-between border-b border-[var(--app-border)] px-5 py-4"><div><h2 className="text-base font-semibold">Fila de reprodução</h2><p className="mt-1 text-xs text-[var(--app-text-muted)]">{queue?.tracks.length ?? 0} faixas</p></div><button onClick={() => setQueueOpen(false)} aria-label="Fechar fila" className="grid h-11 w-11 place-items-center rounded-xl text-[var(--app-text-muted)] hover:bg-[var(--app-surface-2)]"><X size={18} /></button></header>
                         <ol className="max-h-[65dvh] divide-y divide-[var(--app-border)] overflow-y-auto p-2">
@@ -587,7 +594,7 @@ export function PlayerPage() {
 
             {playlistDialog && (
                 <div
-                    className="fixed inset-0 z-40 flex items-end justify-center bg-black/70 p-4 sm:items-center"
+                    className="fixed inset-0 z-40 flex items-end justify-center bg-black/70 p-3 pb-[calc(1rem+env(safe-area-inset-bottom))] sm:items-center sm:p-4"
                     role="dialog"
                     aria-modal="true"
                     aria-label="Escolher playlist"
