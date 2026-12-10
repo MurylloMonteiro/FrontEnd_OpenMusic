@@ -1,3 +1,5 @@
+import { clearHistoryUser, setHistoryUser } from "@/lib/history"
+
 const API_URL = (import.meta.env.VITE_OPENMUSIC_API_URL ?? (import.meta.env.DEV ? "/api" : "https://api.openmusic.online")).replace(/\/$/, "")
 const TOKEN_KEY = "openmusic:auth-token"
 const SAFE_AUTH_ERRORS: Record<string, string> = {
@@ -104,6 +106,7 @@ export async function login(email: string, password: string): Promise<void> {
     }
 
     localStorage.setItem(TOKEN_KEY, jwt)
+    setHistoryUser(email)
 }
 
 /** Solicita à API um código de recuperação para o e-mail informado. */
@@ -167,6 +170,7 @@ export async function updateCurrentUser(name: string, password: string): Promise
 export function clearSession(): void {
     localStorage.removeItem(TOKEN_KEY)
     sessionStorage.removeItem(TOKEN_KEY)
+    clearHistoryUser()
 }
 
 /** Indica se há um token de sessão salvo no navegador. */

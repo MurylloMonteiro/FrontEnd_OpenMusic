@@ -14,12 +14,11 @@ import {
 import { startPlayback } from "@/features/music/playback"
 import { ApiTrackCard } from "@/features/components/api-track-card"
 import { MusicLayout } from "@/features/components/music-layout"
-
-const RECENT_SEARCHES_KEY = "openmusic:recent-searches"
+import { getHistoryItem, setHistoryItem } from "@/lib/history"
 
 function readRecentSearches(): string[] {
     try {
-        const value: unknown = JSON.parse(localStorage.getItem(RECENT_SEARCHES_KEY) ?? "[]")
+        const value: unknown = JSON.parse(getHistoryItem("recent-searches") ?? "[]")
         return Array.isArray(value) ? value.filter((item): item is string => typeof item === "string").slice(0, 6) : []
     } catch {
         return []
@@ -63,7 +62,7 @@ export function SearchPage() {
                     const currentRecents = readRecentSearches()
                     const updated = [term, ...currentRecents.filter(item => item.toLocaleLowerCase() !== term.toLocaleLowerCase())].slice(0, 6)
                     setRecentSearches(updated)
-                    localStorage.setItem(RECENT_SEARCHES_KEY, JSON.stringify(updated))
+                    setHistoryItem("recent-searches", JSON.stringify(updated))
                 }
             } catch (cause) {
                 if (active) setError(cause instanceof Error ? cause.message : "Não foi possível buscar músicas.")

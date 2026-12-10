@@ -1,0 +1,90 @@
+# OpenMusic — perguntas para preparar a apresentação
+
+
+## Cinco perguntas fundamentais
+
+1. **O que é o OpenMusic e qual necessidade motivou sua criação?**
+   O Open Music, e para ser um aplicativo, sem anuncios abusivos que interonpem a reprodução da musica, acredito que com um maior fluxo,
+    o dinheiro que seria perdido dos anuncios que interrompen a musica, seria ganho na volumetria de usuarios, com anuncios mais organicos como do 
+    pinterest, ou ate no google search. que são anuncios mais discretos, mas estão presentes na aplicação. 
+
+
+
+2. **Para quem o OpenMusic foi feito e em que situação essa pessoa usaria o aplicativo?**
+   Descreva o público principal e um exemplo de uso do início ao fim.
+
+   O OpenMusic foi desenvolvido para pessoas que escutão musica,  tanto pelo computador qunto por dispositivos moveis, o diferencial do openmusic e a junção 
+   das radios, com as musicas, que estão em um unico aplicativo.
+
+
+3. **Quais são as principais experiências e funcionalidades que o usuário encontra?**
+   Escolha o que merece destaque na apresentação — por exemplo, descoberta e busca de músicas, player e fila, playlists e biblioteca, rádios ao vivo ou assistente musical por texto e voz.
+
+   Principais experiescias que o usuario encontra utilizando o openmusic, a busca de conteudo, a reprodução, e na parte de radios, seria a disponibilidade dde radios de todo o mundo. 
+
+
+
+4. **O que diferencia o OpenMusic de outros aplicativos de música?**
+   Indique os diferenciais mais importantes e explique por que eles são úteis para o usuário. Se possível, dê um exemplo ou uma comparação concreta.
+
+   o grande diferencial que quero manter e a diminuição de anuncios, que atrapalham a reproduçãode musica.
+
+
+5. **O que você quer que o público conclua ao final e quais evidências mostram o valor ou o potencial do projeto?**
+   Conte resultados já alcançados, algo que aprendeu ao desenvolver o app ou o próximo passo que gostaria de dar. Se ainda não houver métricas, descreva o que pretende validar.
+
+   quero que o publico da aplicação goste da minha aplicação, esteja sem interupçoes de enquanto escuta sua musica. 
+
+
+## Sugestão de ritmo para até 10 minutos
+
+- **1 min:** abertura e necessidade que motivou o projeto (pergunta 1).
+- **1 min:** público e situação de uso (pergunta 2).
+- **3 min:** demonstração ou explicação das principais experiências (pergunta 3).
+- **2 min:** diferenciais e benefícios (pergunta 4).
+- **2 min:** resultados, potencial e próximos passos (pergunta 5).
+- **1 min:** conclusão.
+
+**Contexto já identificado no projeto:** o OpenMusic é uma aplicação web de descoberta e reprodução de músicas e rádios. O repositório também descreve busca de faixas, artistas e álbuns, playlists e biblioteca, histórico e favoritos, autenticação, assistente musical com texto e voz e temas claro/escuro. A apresentação deve priorizar o que você considera mais importante e explicar os diferenciais com a sua visão.
+
+
+
+Passoa a passo da apresentação. 
+boa noite. a todos. trago hoje a primeira versão do openmusic , que ficara disponibilizada para uso academico, por tempo indeterminado. então quando temrinar a aprensentação, 
+todos podem utilizar sem problema algum. 
+
+#Pagina inicial.
+
+A pagina inicial da aplicação e aonde vai ficar as musicas mais populares no brasil, e os podcasts, mais acesasdos na ultima semana. de acordo com o uso da aplicação
+essa pagina vai se preenchendo de conteudos, que voce, escutou recentemente, com o exemplo de musicas, tocadas recentemente, e radios tocadas recentemente. 
+
+(Entrar em uma musica, para demostrar a aplicação vicando na tela inicial, e entrando em uma radio para deixar na tela inicial)
+
+#Pagina de buscar.
+
+Na pagina de buscar, podemos buscas, musicas, e podcasts.
+
+(Perguntar uma musica. para alguem, e mostrar a busca, e perguntar um podcast, para realizar a busca.)
+
+mostrar a funcionalidade de buscar por estilos musicais. 
+
+
+
+#pagina de radio. 
+
+(Brincar dizendo, que por causa dessa funcionalidade, ja tem 1 usuario recorente na aplicação)
+
+na pagina de radio, temos uma busca so para radios
+(demostrar que a busca de radios e mundial, funciona por pais, tema, ou estado (argentian, brasil)(90s, mpb, rock),(sao paulo, rio de janeiro))
+
+
+#pagina de donwload do app, o aplicativo pode ser utilizado em desktops, e dispositivos moveis, em dispositivos moveis, pode ser utulizado de duas formas
+
+(Como um PWA que e um site, que se comporta comoa aplicativo, e uma forma da galera do iphone usar, ou a minha galera do android, pode instalar o aplicatvo.)
+eu acho que a mlehor forma ate no android e utilizando o pwa, pq sempre tera a verção mais atualizada do software e com menos bugs.
+para instalar dessa forma foce vai abrir o openmusic vai nos 3 pontos no navegador e clica em instalar e criar atalho. 
+
+#Pagina de Biblioteca.
+Ate agora tudo na aplicação poderia ser feito sem login. 
+mas para playlist, e perfil. e necessario ser feito o login na aplicação. 
+

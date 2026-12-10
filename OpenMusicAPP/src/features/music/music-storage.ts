@@ -6,6 +6,7 @@ import {
     type MusicResult,
     type RadioStation,
 } from "@/lib/openMusicApi"
+import { getHistoryItem, setHistoryItem } from "@/lib/history"
 
 /** Chaves usadas em `sessionStorage` e `localStorage` pelo player e biblioteca. */
 export const currentTrackKey = "openmusic:current-track"
@@ -13,8 +14,6 @@ export const playbackStreamKey = "openmusic:playback"
 export const playbackQueueKey = "openmusic:playback-queue"
 export const currentRadioStationKey = "openmusic:radio-station"
 export const currentRadioStreamKey = "openmusic:radio-stream"
-export const recentTracksKey = "openmusic:recent-tracks"
-export const recentRadiosKey = "openmusic:recent-radios"
 export const playlistsKey = "openmusic:playlists"
 export const favoritesKey = "openmusic:favorites"
 export const lastTrackKey = "openmusic:last-track"
@@ -106,7 +105,7 @@ export function loadFavorites(): MusicResult[] {
 /** Carrega o histórico recente de músicas reproduzidas (até 12 itens). */
 export function loadRecentTracks(): MusicResult[] {
     try {
-        const value: unknown = JSON.parse(localStorage.getItem(recentTracksKey) ?? "[]")
+        const value: unknown = JSON.parse(getHistoryItem("recent-tracks") ?? "[]")
         return Array.isArray(value) ? (value as MusicResult[]) : []
     } catch {
         return []
@@ -116,14 +115,14 @@ export function loadRecentTracks(): MusicResult[] {
 /** Adiciona uma faixa ao topo do histórico recente e notifica ouvintes na página. */
 export function saveRecentTrack(track: MusicResult): void {
     const recent = [track, ...loadRecentTracks().filter(item => !sameTrack(item, track))].slice(0, 12)
-    localStorage.setItem(recentTracksKey, JSON.stringify(recent))
+    setHistoryItem("recent-tracks", JSON.stringify(recent))
     window.dispatchEvent(new Event("openmusic:recent-tracks-change"))
 }
 
 /** Carrega o histórico recente de rádios reproduzidas com stream HTTPS válido. */
 export function loadRecentRadios(): RadioStation[] {
     try {
-        const value: unknown = JSON.parse(localStorage.getItem(recentRadiosKey) ?? "[]")
+        const value: unknown = JSON.parse(getHistoryItem("recent-radios") ?? "[]")
         return Array.isArray(value) ? (value as RadioStation[]).filter(hasHttpsStream).map(withSecureFavicon) : []
     } catch {
         return []
@@ -133,7 +132,7 @@ export function loadRecentRadios(): RadioStation[] {
 /** Adiciona uma estação de rádio ao topo do histórico recente e notifica ouvintes. */
 export function saveRecentRadio(station: RadioStation): void {
     const recent = [station, ...loadRecentRadios().filter(item => item.stationuuid !== station.stationuuid)].slice(0, 12)
-    localStorage.setItem(recentRadiosKey, JSON.stringify(recent))
+    setHistoryItem("recent-radios", JSON.stringify(recent))
     window.dispatchEvent(new Event("openmusic:recent-radios-change"))
 }
 
