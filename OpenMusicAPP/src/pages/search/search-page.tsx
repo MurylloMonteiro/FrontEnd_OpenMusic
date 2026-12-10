@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react"
 import { useNavigate } from "react-router-dom"
-import { Clock3, ListMusic, Plus, Search, X } from "lucide-react"
+import { Clock3, Disc3, ListMusic, Plus, Search, Sparkles, X } from "lucide-react"
 import { addMusicToPlaylist, searchMusic, type MusicResult } from "@/lib/openMusicApi"
 import { hasSession } from "@/lib/auth"
 import {
@@ -129,14 +129,17 @@ export function SearchPage() {
 
     return (
         <MusicLayout>
-            <header className="mb-5">
-                <p className="mb-1 text-[10px] font-semibold uppercase tracking-[.18em] text-[var(--app-accent-text)]">Descoberta</p>
-                <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">Buscar</h1>
-                <p className="mt-1 text-sm text-[var(--app-text-muted)]">Encontre uma música, artista ou álbum.</p>
+            <header className="relative mb-6 overflow-hidden rounded-2xl border border-[var(--app-border)] bg-gradient-to-br from-[var(--app-surface-1)] via-[var(--app-surface-1)] to-[var(--app-accent)]/15 p-5 sm:p-7">
+                <div className="relative z-10 max-w-xl">
+                    <p className="mb-2 inline-flex items-center gap-2 text-[10px] font-semibold uppercase tracking-[.2em] text-[var(--app-accent-text)]"><Sparkles size={13} /> Descubra seu próximo som</p>
+                    <h1 className="text-3xl font-bold tracking-tight sm:text-4xl">Buscar música</h1>
+                    <p className="mt-2 text-sm leading-relaxed text-[var(--app-text-muted)]">Procure faixas, artistas, álbuns e podcasts. Explore estilos e encontre algo novo para ouvir.</p>
+                </div>
+                <Disc3 aria-hidden="true" className="absolute -right-3 -top-5 h-32 w-32 rotate-12 text-[var(--app-accent-text)] opacity-[.12] sm:right-6 sm:top-1 sm:h-40 sm:w-40" strokeWidth={1} />
             </header>
 
-            <label className="flex min-h-12 items-center gap-3 rounded-xl border border-[var(--app-border)] bg-[var(--app-surface-1)] px-4 text-[var(--app-text-muted)] focus-within:border-[var(--app-accent)]">
-                <Search size={18} />
+            <label className="flex min-h-14 items-center gap-3 rounded-2xl border border-[var(--app-border)] bg-[var(--app-surface-1)] px-4 text-[var(--app-text-muted)] shadow-[var(--app-shadow)] transition focus-within:border-[var(--app-accent)] focus-within:ring-2 focus-within:ring-[var(--app-accent)]/20">
+                <Search size={20} className="shrink-0 text-[var(--app-accent-text)]" />
                 <input
                     type="search"
                     aria-label="Buscar músicas, artistas e álbuns"
@@ -150,7 +153,8 @@ export function SearchPage() {
 
             {query.trim() ? (
                 <div className="mt-6 space-y-2">
-                    {loading && results.length === 0 && Array.from({ length: 5 }, (_, index) => <div key={index} className="h-16 animate-pulse rounded-xl bg-[var(--app-surface-1)]" />)}
+                    {loading && results.length === 0 && Array.from({ length: 5 }, (_, index) => <div key={index} className="h-[4.5rem] animate-pulse rounded-xl bg-[var(--app-surface-1)]" />)}
+                    {!loading && results.length > 0 && <div className="mb-3 flex items-center justify-between px-1"><h2 className="text-sm font-semibold">Resultados</h2><span className="text-xs text-[var(--app-text-muted)]">{results.length} {results.length === 1 ? "faixa" : "faixas"}</span></div>}
                     {error && (
                         <p role="alert" className="rounded-xl bg-red-950/50 p-3 text-xs text-red-300">
                             {error}
@@ -182,12 +186,12 @@ export function SearchPage() {
                     ))}
                 </div>
             ) : (
-                <section className="mt-7 space-y-5">
+                <section className="mt-7 space-y-7">
                     {recentSearches.length > 0 && <div>
-                        <div className="mb-2 flex items-center gap-2 text-[var(--app-text-muted)]"><Clock3 size={15} /><h2 className="text-xs font-semibold">Buscas recentes</h2></div>
+                        <div className="mb-3 flex items-center gap-2 text-[var(--app-text-muted)]"><Clock3 size={15} /><h2 className="text-sm font-semibold">Buscas recentes</h2></div>
                         <div className="flex flex-wrap gap-2">{recentSearches.map(term => <button key={term} type="button" onClick={() => handleQueryChange(term)} className="min-h-10 rounded-full border border-[var(--app-border)] bg-[var(--app-surface-1)] px-4 text-xs text-[var(--app-text-muted)] hover:text-[var(--app-text)]">{term}</button>)}</div>
                     </div>}
-                    <h2 className="text-sm font-semibold">Explore por estilo</h2>
+                    <div><h2 className="text-sm font-semibold">Explore por estilo</h2><p className="mt-1 text-xs text-[var(--app-text-muted)]">Escolha um gênero para ver o que combina com você.</p></div>
                     <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4">
                         {searchThemes.map(theme => (
                             <button
