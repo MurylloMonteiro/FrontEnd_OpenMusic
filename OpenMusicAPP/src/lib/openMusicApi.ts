@@ -57,7 +57,7 @@ export interface RadioStation {
     votes?: number
 }
 
-const API_URL = (import.meta.env.VITE_OPENMUSIC_API_URL ?? "https://api.openmusic.online").replace(/\/$/, "")
+const API_URL = (import.meta.env.VITE_OPENMUSIC_API_URL ?? (import.meta.env.DEV ? "/api" : "https://api.openmusic.online")).replace(/\/$/, "")
 const API_MUSIC_IDS_CACHE_KEY = "openmusic:api-music-ids"
 
 /** Verifica se a estação possui pelo menos uma URL de transmissão HTTPS válida. */
@@ -281,6 +281,12 @@ export async function updatePlaylist(playlistId: number, playlist: Omit<ApiPlayl
 
 /** Exclui uma playlist existente no servidor. */
 export async function deletePlaylist(playlistId: number): Promise<void> {
+    // The API database does not cascade playlist deletion to music_in_playlist rows.
+    // Clear those references first so the parent DELETE is accepted by its FK constraint.
+    const musics = await getPlaylistMusics(playlistId)
+    for (const music of musics) {
+        await removeMusicFromPlaylist(playlistId, music.id)
+    }
     await apiFetch(`/playlist/${playlistId}`, { method: "DELETE" }, "Não foi possível excluir a playlist. Tente novamente.")
 }
 

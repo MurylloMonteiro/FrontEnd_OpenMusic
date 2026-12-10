@@ -1,4 +1,4 @@
-const API_URL = (import.meta.env.VITE_OPENMUSIC_API_URL ?? "https://api.openmusic.online").replace(/\/$/, "")
+const API_URL = (import.meta.env.VITE_OPENMUSIC_API_URL ?? (import.meta.env.DEV ? "/api" : "https://api.openmusic.online")).replace(/\/$/, "")
 const TOKEN_KEY = "openmusic:auth-token"
 const SAFE_AUTH_ERRORS: Record<string, string> = {
     BAD_REQUEST: "Confira os dados e tente novamente.",
