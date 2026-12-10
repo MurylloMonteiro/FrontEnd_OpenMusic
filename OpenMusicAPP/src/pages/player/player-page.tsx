@@ -441,7 +441,7 @@ export function PlayerPage() {
                     </div>
                 </div>
 
-                <div className="mx-auto grid w-full min-w-0 content-[safe_center] items-center gap-4 py-2 md:gap-6 md:py-4 xl:grid-cols-[minmax(0,1.1fr)_minmax(360px,.9fr)] xl:gap-14 xl:py-10">
+                <div className="mx-auto grid w-full min-w-0 content-[safe_center] items-center gap-4 py-2 md:gap-6 md:py-4 xl:flex-1 xl:content-center xl:grid-cols-[minmax(0,1.1fr)_minmax(360px,.9fr)] xl:gap-14 xl:py-10">
                     <div className="mx-auto flex aspect-square w-[min(68vw,30dvh,24rem)] items-center justify-center overflow-hidden rounded-2xl border border-[var(--app-border)] bg-[var(--app-surface-2)] md:w-[min(68vw,40dvh,24rem)] xl:w-full xl:max-w-[min(42vw,34rem)]">
                         {cover ? (
                             <img src={cover} alt={`Capa de ${title}`} width={640} height={640} className="h-full w-full object-cover" />
