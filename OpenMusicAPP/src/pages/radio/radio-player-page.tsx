@@ -1,8 +1,9 @@
-import { useEffect, useState } from "react"
+import { useEffect, useRef, useState } from "react"
 import { useNavigate } from "react-router-dom"
-import { ArrowLeft, Pause, Play, Radio } from "lucide-react"
-import type { RadioStation } from "@/lib/openMusicApi"
+import { ArrowLeft, Pause, Play, Radio, RadioTower } from "lucide-react"
+import { searchRadioStationsByCriteria, type RadioStation } from "@/lib/openMusicApi"
 import { currentRadioStationKey, currentRadioStreamKey, sharedAudio } from "@/features/music/music-storage"
+import { startRadioPlayback } from "@/features/music/playback"
 import { MusicLayout } from "@/features/components/music-layout"
 
 function readStoredStation(): RadioStation | null {
@@ -17,10 +18,13 @@ function readStoredStation(): RadioStation | null {
 /** Player dedicado à reprodução ao vivo de estações de rádio. */
 export function RadioPlayerPage() {
     const navigate = useNavigate()
-    const [station] = useState<RadioStation | null>(readStoredStation)
-    const [streamUrl] = useState(() => sessionStorage.getItem(currentRadioStreamKey) ?? "")
+    const [station, setStation] = useState<RadioStation | null>(readStoredStation)
+    const [streamUrl, setStreamUrl] = useState(() => sessionStorage.getItem(currentRadioStreamKey) ?? "")
     const [playing, setPlaying] = useState(() => sharedAudio()?.paused === false)
     const [status, setStatus] = useState(() => (sharedAudio() ? "" : "Player de áudio indisponível."))
+    const [tuning, setTuning] = useState(false)
+    // Keep the initial station as the tuning anchor; subsequent picks must not drift the genre.
+    const tuningAnchor = useRef<RadioStation | null>(readStoredStation())
 
     useEffect(() => {
         if (!station || !streamUrl) {
@@ -80,6 +84,43 @@ export function RadioPlayerPage() {
         }
     }
 
+    async function tuneNextStation() {
+        const anchor = tuningAnchor.current
+        if (!station || !anchor || tuning) return
+        const anchorTags = (anchor.tags ?? "").split(/[;,]/).map(item => item.trim().toLocaleLowerCase()).filter(Boolean)
+        const tag = anchorTags[0]
+        if (!tag) {
+            setStatus("A estação inicial não informa um tema para sintonizar outra rádio.")
+            return
+        }
+        setTuning(true)
+        setStatus(`Procurando outra estação de ${tag}…`)
+        try {
+            const matches = await searchRadioStationsByCriteria({ tag }, 100)
+            const alternatives = matches.filter(item => {
+                if (item.stationuuid === station.stationuuid || !(item.url_resolved?.startsWith("https://") || item.url?.startsWith("https://"))) return false
+                const candidateTags = (item.tags ?? "").split(/[;,]/).map(value => value.trim().toLocaleLowerCase()).filter(Boolean)
+                return candidateTags.some(value => anchorTags.includes(value))
+            })
+            if (!alternatives.length) {
+                setStatus(`Não encontrei outra estação disponível de ${tag}.`)
+                return
+            }
+            const next = alternatives[Math.floor(Math.random() * alternatives.length)]
+            await startRadioPlayback(next, () => {}, message => setStatus(message))
+            const saved = readStoredStation()
+            if (saved?.stationuuid === next.stationuuid) {
+                setStation(saved)
+                setStreamUrl(sessionStorage.getItem(currentRadioStreamKey) ?? "")
+                setStatus("Sintonizando…")
+            }
+        } catch {
+            setStatus("Não foi possível encontrar outra estação agora. Tente novamente.")
+        } finally {
+            setTuning(false)
+        }
+    }
+
     return (
         <MusicLayout>
             <div className="relative mx-auto flex min-h-[calc(100dvh-1.5rem)] w-full max-w-6xl flex-col justify-start gap-5 px-1 py-3 sm:px-5 xl:flex-row xl:items-center xl:justify-center xl:gap-12 xl:px-10">
@@ -99,7 +140,7 @@ export function RadioPlayerPage() {
                 </div>
 
                 <div className="relative mx-auto flex w-full min-w-0 flex-1 flex-col items-center justify-center gap-6 py-3 xl:flex-row xl:gap-12">
-                    <div className="flex aspect-square w-[min(78vw,28rem)] shrink-0 items-center justify-center overflow-hidden rounded-2xl border border-[var(--app-border)] bg-[var(--app-surface-1)] text-[var(--app-accent-text)] xl:w-[min(42vw,60dvh)]">
+                    <div className="relative flex aspect-square w-[min(78vw,28rem)] shrink-0 items-center justify-center overflow-hidden rounded-2xl border border-[var(--app-border)] bg-[var(--app-surface-1)] text-[var(--app-accent-text)] xl:w-[min(42vw,60dvh)]">
                         {station?.favicon ? (
                             <img
                                 src={station.favicon}
@@ -113,6 +154,14 @@ export function RadioPlayerPage() {
                         ) : (
                             <Radio size={100} strokeWidth={1.2} />
                         )}
+                        <button
+                            type="button"
+                            onClick={() => void tuneNextStation()}
+                            disabled={tuning || !station?.tags}
+                            className="absolute bottom-3 left-1/2 inline-flex min-h-11 -translate-x-1/2 items-center gap-2 rounded-full border border-white/15 bg-black/70 px-4 text-sm font-medium text-white shadow-lg backdrop-blur transition hover:bg-black/85 disabled:opacity-50"
+                        >
+                            <RadioTower size={17} /> {tuning ? "Sintonizando…" : "Sintonizar"}
+                        </button>
                     </div>
 
                     <div className="w-full max-w-md min-w-0">
