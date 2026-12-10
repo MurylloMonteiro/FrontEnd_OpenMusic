@@ -70,11 +70,11 @@ export function MusicLayout({ children }: { children: ReactNode }) {
             )}
 
             <main
-                className={`mx-auto min-w-0 max-w-5xl px-4 sm:px-8 lg:ml-60 lg:mr-auto lg:max-w-7xl lg:px-12 ${
+                className={`mx-auto min-w-0 px-4 sm:px-8 lg:ml-60 lg:mr-0 lg:w-[calc(100%-15rem)] lg:px-12 ${
                     isPlayer ? "min-h-[100dvh] overflow-x-hidden overflow-y-auto pb-8 pt-3 lg:ml-0" : "pb-[calc(10rem+env(safe-area-inset-bottom))] pt-5 sm:pt-8 lg:pb-32 lg:pt-10"
                 }`}
             >
-                {children}
+                <div className="mx-auto w-full max-w-7xl">{children}</div>
             </main>
 
             {!isPlayer && <MiniPlayer navigate={navigate} />}
