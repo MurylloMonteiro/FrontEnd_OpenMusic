@@ -1,11 +1,13 @@
 import { useEffect, useState } from "react"
-import { Disc3, ListMusic, Mail, UserRound } from "lucide-react"
-import { getCurrentUser, type AuthUser } from "@/lib/auth"
+import { Disc3, ListMusic, LogOut, Mail, UserRound } from "lucide-react"
+import { clearSession, getCurrentUser, type AuthUser } from "@/lib/auth"
+import { useNavigate } from "react-router-dom"
 import { getPlaylists, type ApiPlaylist } from "@/lib/openMusicApi"
 import { MusicLayout } from "@/features/components/music-layout"
 
 /** Exibe os dados básicos da conta autenticada. */
 export function ProfilePage() {
+    const navigate = useNavigate()
     const [user, setUser] = useState<AuthUser | null>(null)
     const [playlists, setPlaylists] = useState<ApiPlaylist[] | null>(null)
     const [error, setError] = useState("")
@@ -45,7 +47,7 @@ export function ProfilePage() {
                         <h1 className="text-3xl font-bold tracking-tight sm:text-4xl">Perfil</h1>
                         <p className="mt-2 text-sm text-zinc-400">Seus dados e sua coleção musical.</p>
                     </div>
-                    <span className="mt-1 grid h-11 w-11 shrink-0 place-items-center rounded-xl border border-[var(--app-border)] bg-[var(--app-surface-1)] text-[var(--app-accent-text)] sm:mb-1"><UserRound size={19} /></span>
+                    <button type="button" onClick={() => { clearSession(); navigate("/login", { replace: true }) }} className="mt-1 inline-flex shrink-0 items-center gap-2 rounded-xl border border-red-400/20 bg-red-500/[.08] px-3 py-2.5 text-sm font-medium text-red-300 transition hover:bg-red-500/15 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-300 sm:mb-1" aria-label="Sair da conta"><LogOut size={16} /><span>Sair da conta</span></button>
                 </header>
 
                 {error && <p role="alert" className="mb-4 rounded-xl border border-red-400/10 bg-red-950/40 p-3 text-xs text-red-300">{error}</p>}
