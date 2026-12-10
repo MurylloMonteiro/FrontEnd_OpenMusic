@@ -37,6 +37,10 @@ export interface UserPlaylist {
     id: string
     name: string
     tracks: MusicResult[]
+    isPrivate?: boolean
+    genere?: string
+    thumbnail?: string
+    nameUserCreate?: string
 }
 
 /** Carrega playlists do cache local, migrando favoritos antigos quando não houver cache. */
@@ -78,6 +82,10 @@ export async function fetchAndSyncPlaylists(): Promise<UserPlaylist[]> {
                 id,
                 name: item.name,
                 tracks: mergePlaylistTracks(remoteTracks.map(fromApiMusic), cachedTracks),
+                isPrivate: item.isPrivate,
+                genere: item.genere,
+                thumbnail: item.thumbnail,
+                nameUserCreate: item.nameUserCreate,
             }
         }),
     )

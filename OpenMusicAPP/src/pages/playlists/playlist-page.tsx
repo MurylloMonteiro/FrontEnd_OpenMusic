@@ -1,7 +1,8 @@
 import { useEffect, useState } from "react"
 import { useNavigate, useParams } from "react-router-dom"
-import { ArrowLeft, Heart, ListMusic, Trash2 } from "lucide-react"
-import { getPlaylistMusics, removeMusicFromPlaylist, type MusicResult } from "@/lib/openMusicApi"
+import { ArrowLeft, Check, Heart, ListMusic, Pencil, Trash2, X } from "lucide-react"
+import { getCurrentUser } from "@/lib/auth"
+import { deletePlaylist as deleteApiPlaylist, getPlaylistMusics, removeMusicFromPlaylist, updatePlaylist as updateApiPlaylist, type MusicResult } from "@/lib/openMusicApi"
 import {
     favoritesKey,
     fromApiMusic,
@@ -24,6 +25,11 @@ export function PlaylistPage() {
     const [favorites, setFavorites] = useState<MusicResult[]>(loadFavorites)
     const [playError, setPlayError] = useState("")
     const [removingTrack, setRemovingTrack] = useState<string | null>(null)
+    const [trackPendingRemoval, setTrackPendingRemoval] = useState<MusicResult | null>(null)
+    const [editingName, setEditingName] = useState(false)
+    const [editName, setEditName] = useState("")
+    const [playlistBusy, setPlaylistBusy] = useState(false)
+    const [confirmPlaylistDelete, setConfirmPlaylistDelete] = useState(false)
     const [loading, setLoading] = useState(false)
 
     const isFavorites = id === "0" || id === "favorites"
@@ -57,17 +63,17 @@ export function PlaylistPage() {
         }
     }, [id, isFavorites])
 
-    async function removeTrack(track: MusicResult) {
+    async function removeTrack(track: MusicResult): Promise<boolean> {
         if (isFavorites) {
             const updated = favorites.filter(item => !sameTrack(item, track))
             localStorage.setItem(favoritesKey, JSON.stringify(updated))
             setFavorites(updated)
-            return
+            return true
         }
 
         if (!track.apiMusicId || !/^\d+$/.test(id)) {
             setPlayError("Não foi possível identificar esta música no servidor.")
-            return
+            return false
         }
 
         const trackKey = `${track.sourceApplication}:${track.id}`
@@ -79,7 +85,7 @@ export function PlaylistPage() {
         } catch (cause) {
             setPlayError(cause instanceof Error ? cause.message : "Não foi possível remover a música da playlist.")
             setRemovingTrack(null)
-            return
+            return false
         }
 
         const updated = playlists.map(item =>
@@ -88,6 +94,43 @@ export function PlaylistPage() {
         savePlaylists(updated)
         setPlaylists(updated)
         setRemovingTrack(null)
+        return true
+    }
+
+    async function savePlaylistName() {
+        const name = editName.trim()
+        if (!playlist || !name || playlistBusy) return
+        setPlaylistBusy(true)
+        setPlayError("")
+        try {
+            const user = await getCurrentUser()
+            const result = await updateApiPlaylist(Number(id), {
+                name,
+                isPrivate: playlist.isPrivate ?? true,
+                genere: playlist.genere ?? "Geral",
+                thumbnail: playlist.thumbnail ?? playlist.tracks.find(track => track.cover)?.cover ?? "",
+                nameUserCreate: playlist.nameUserCreate ?? user.name,
+            })
+            const updated = playlists.map(item => item.id === id ? { ...item, name: result.name } : item)
+            savePlaylists(updated)
+            setPlaylists(updated)
+            setEditingName(false)
+        } catch (cause) {
+            setPlayError(cause instanceof Error ? cause.message : "Não foi possível renomear a playlist.")
+        } finally { setPlaylistBusy(false) }
+    }
+
+    async function deleteCurrentPlaylist() {
+        if (!playlist || playlistBusy) return
+        setPlaylistBusy(true)
+        setPlayError("")
+        try {
+            await deleteApiPlaylist(Number(id))
+            savePlaylists(playlists.filter(item => item.id !== id))
+            navigate("/library", { replace: true })
+        } catch (cause) {
+            setPlayError(cause instanceof Error ? cause.message : "Não foi possível excluir a playlist.")
+        } finally { setPlaylistBusy(false); setConfirmPlaylistDelete(false) }
     }
 
     return (
@@ -104,11 +147,19 @@ export function PlaylistPage() {
                 </div>
                 <div className="min-w-0 pb-1">
                     <p className="mb-1 text-[10px] font-semibold uppercase tracking-[.18em] text-[var(--app-accent-text)]">{isFavorites ? "Coleção pessoal" : "Playlist"}</p>
-                    <h1 className="truncate text-2xl font-bold tracking-tight sm:text-3xl">{isFavorites ? "Favoritos" : (playlist?.name ?? "Playlist")}</h1>
+                    {editingName && playlist ? <form onSubmit={event => { event.preventDefault(); void savePlaylistName() }} className="flex items-center gap-1">
+                        <input autoFocus required maxLength={60} value={editName} onChange={event => setEditName(event.target.value)} aria-label="Nome da playlist" className="h-10 min-w-0 max-w-64 rounded-lg border border-[var(--app-border)] bg-[var(--app-surface-1)] px-3 text-lg font-bold outline-none focus:border-[var(--app-accent)]" />
+                        <button type="submit" disabled={playlistBusy} aria-label="Salvar nome" className="grid h-10 w-10 place-items-center rounded-lg text-emerald-400 disabled:opacity-50"><Check size={17} /></button>
+                        <button type="button" disabled={playlistBusy} onClick={() => setEditingName(false)} aria-label="Cancelar edição" className="grid h-10 w-10 place-items-center rounded-lg text-[var(--app-text-muted)]"><X size={17} /></button>
+                    </form> : <h1 className="truncate text-2xl font-bold tracking-tight sm:text-3xl">{isFavorites ? "Favoritos" : (playlist?.name ?? "Playlist")}</h1>}
                     <p className="mt-2 text-xs text-[var(--app-text-muted)]">
                         {playlistTracks.length} {playlistTracks.length === 1 ? "música" : "músicas"}
                     </p>
                 </div>
+                {!isFavorites && playlist && !editingName && <div className="mb-1 ml-auto flex shrink-0 gap-1">
+                    <button type="button" onClick={() => { setEditName(playlist.name); setEditingName(true) }} aria-label="Editar nome da playlist" title="Editar playlist" className="grid h-10 w-10 place-items-center rounded-xl text-[var(--app-text-muted)] transition hover:bg-[var(--app-surface-2)] hover:text-[var(--app-text)]"><Pencil size={16} /></button>
+                    <button type="button" onClick={() => setConfirmPlaylistDelete(true)} aria-label="Excluir playlist" title="Excluir playlist" className="grid h-10 w-10 place-items-center rounded-xl text-[var(--app-text-muted)] transition hover:bg-red-500/10 hover:text-red-400"><Trash2 size={16} /></button>
+                </div>}
             </div>
 
             {playError && (
@@ -133,7 +184,7 @@ export function PlaylistPage() {
                                     />
                                 </div>
                                 <button
-                                    onClick={() => void removeTrack(track)}
+                                    onClick={() => isFavorites ? void removeTrack(track) : setTrackPendingRemoval(track)}
                                     disabled={removingTrack === trackKey}
                                     aria-label={`Remover ${track.title} ${isFavorites ? "dos favoritos" : "da playlist"}`}
                                     title="Remover da playlist"
@@ -158,6 +209,32 @@ export function PlaylistPage() {
                     </button>
                 </div>
             )}
+
+            {trackPendingRemoval && (
+                <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/70 p-0 pb-[env(safe-area-inset-bottom)] sm:items-center sm:p-5" onMouseDown={event => { if (event.target === event.currentTarget && !removingTrack) setTrackPendingRemoval(null) }}>
+                    <section role="alertdialog" aria-modal="true" aria-labelledby="remove-track-title" aria-describedby="remove-track-description" className="w-full max-w-md rounded-t-3xl border border-[var(--app-border)] bg-[var(--app-surface-1)] p-5 shadow-2xl sm:rounded-2xl sm:p-6">
+                        <div className="mb-4 flex h-11 w-11 items-center justify-center rounded-full bg-red-500/10 text-red-400"><Trash2 size={19} /></div>
+                        <h2 id="remove-track-title" className="text-lg font-semibold">Remover música?</h2>
+                        <p id="remove-track-description" className="mt-2 text-sm text-[var(--app-text-muted)]">
+                            A música <span className="font-medium text-[var(--app-text)]">{trackPendingRemoval.title}</span> será removida desta playlist.
+                        </p>
+                        <div className="mt-6 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+                            <button type="button" disabled={removingTrack !== null} onClick={() => setTrackPendingRemoval(null)} className="min-h-11 rounded-xl bg-[var(--app-surface-2)] px-4 text-sm font-medium disabled:opacity-50">Cancelar</button>
+                            <button type="button" disabled={removingTrack !== null} onClick={() => { void removeTrack(trackPendingRemoval).then(removed => { if (removed) setTrackPendingRemoval(null) }) }} className="min-h-11 rounded-xl bg-red-600 px-4 text-sm font-semibold text-white transition hover:bg-red-500 disabled:cursor-wait disabled:opacity-60">{removingTrack ? "Removendo…" : "Remover música"}</button>
+                        </div>
+                    </section>
+                </div>
+            )}
+            {confirmPlaylistDelete && playlist && <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/70 p-0 pb-[env(safe-area-inset-bottom)] sm:items-center sm:p-5">
+                <section role="alertdialog" aria-modal="true" aria-labelledby="delete-playlist-title" className="w-full max-w-md rounded-t-3xl border border-[var(--app-border)] bg-[var(--app-surface-1)] p-5 shadow-2xl sm:rounded-2xl sm:p-6">
+                    <h2 id="delete-playlist-title" className="text-lg font-semibold">Excluir playlist?</h2>
+                    <p className="mt-2 text-sm text-[var(--app-text-muted)]">A playlist <span className="font-medium text-[var(--app-text)]">{playlist.name}</span> e suas músicas salvas serão excluídas.</p>
+                    <div className="mt-6 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+                        <button type="button" disabled={playlistBusy} onClick={() => setConfirmPlaylistDelete(false)} className="min-h-11 rounded-xl bg-[var(--app-surface-2)] px-4 text-sm font-medium">Cancelar</button>
+                        <button type="button" disabled={playlistBusy} onClick={() => void deleteCurrentPlaylist()} className="min-h-11 rounded-xl bg-red-600 px-4 text-sm font-semibold text-white disabled:opacity-60">{playlistBusy ? "Excluindo…" : "Excluir playlist"}</button>
+                    </div>
+                </section>
+            </div>}
         </MusicLayout>
     )
 }

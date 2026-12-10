@@ -51,7 +51,10 @@ export function LibraryPage() {
         try {
             const user = await getCurrentUser()
             const created = await createApiPlaylist(trimmedName, user.name)
-            const playlist: UserPlaylist = { id: String(created.id), name: created.name, tracks: [] }
+            const playlist: UserPlaylist = {
+                id: String(created.id), name: created.name, tracks: [], isPrivate: created.isPrivate,
+                genere: created.genere, thumbnail: created.thumbnail, nameUserCreate: created.nameUserCreate,
+            }
             const updated = [...playlists, playlist]
             savePlaylists(updated)
             setPlaylists(updated)
@@ -135,27 +138,25 @@ export function LibraryPage() {
                 Playlists <span className="rounded-full bg-[var(--app-surface-2)] px-2 py-0.5 text-[11px] font-medium text-[var(--app-text-muted)]">{playlists.length}</span>
             </h2>
 
-            <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+            <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
                 {playlists.map(playlist => (
-                    <button
-                        key={playlist.id}
-                        onClick={() => navigate(`/playlist/${playlist.id}`)}
-                        className="group flex min-h-20 w-full items-center gap-3 rounded-xl border border-[var(--app-border)] bg-[var(--app-surface-1)] p-3 text-left transition hover:-translate-y-0.5 hover:bg-[var(--app-surface-2)]"
-                    >
-                        <div className="flex h-12 w-12 shrink-0 items-center justify-center overflow-hidden rounded-lg bg-[var(--app-surface-2)] text-[var(--app-accent-text)]">
-                            {playlist.tracks.find(track => track.cover)?.cover ? <img src={playlist.tracks.find(track => track.cover)?.cover} alt="" width={48} height={48} className="h-full w-full object-cover" /> : <ListMusic size={20} />}
+                    <div key={playlist.id} className="group min-w-0 overflow-hidden rounded-2xl border border-[var(--app-border)] bg-[var(--app-surface-1)] p-4 shadow-sm transition duration-200 hover:-translate-y-0.5 hover:border-[var(--app-accent)]/40 hover:bg-[var(--app-surface-2)] hover:shadow-lg hover:shadow-black/10">
+                        <button onClick={() => navigate(`/playlist/${playlist.id}`)} className="group/link flex min-h-[5.5rem] w-full min-w-0 items-center gap-4 text-left">
+                        <div className="relative grid h-16 w-16 shrink-0 place-items-center overflow-hidden rounded-xl bg-[var(--app-surface-2)] text-[var(--app-accent-text)] shadow-inner sm:h-[4.5rem] sm:w-[4.5rem]">
+                            {playlist.tracks.find(track => track.cover)?.cover ? <img src={playlist.tracks.find(track => track.cover)?.cover} alt="" width={72} height={72} className="h-full w-full object-cover transition duration-300 group-hover/link:scale-105" /> : <ListMusic size={26} strokeWidth={1.5} />}
                         </div>
                         <span className="min-w-0 flex-1">
-                            <span className="block truncate text-sm font-medium">{playlist.name}</span>
-                            <span className="mt-1 block text-xs text-[var(--app-text-muted)]">
+                            <span className="block truncate text-base font-semibold tracking-tight">{playlist.name}</span>
+                            <span className="mt-1.5 block text-xs text-[var(--app-text-muted)]">
                                 {playlist.tracks.length} {playlist.tracks.length === 1 ? "música" : "músicas"}
                             </span>
                         </span>
-                        <ChevronRight size={17} className="text-[var(--app-text-muted)] transition group-hover:translate-x-0.5 group-hover:text-[var(--app-accent-text)]" />
-                    </button>
+                        <ChevronRight size={18} className="shrink-0 text-[var(--app-text-muted)] transition group-hover/link:translate-x-0.5 group-hover/link:text-[var(--app-accent-text)]" />
+                        </button>
+                    </div>
                 ))}
             </div>
-            {loading && playlists.length === 0 && <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">{Array.from({ length: 4 }, (_, index) => <div key={index} className="h-20 animate-pulse rounded-xl bg-[var(--app-surface-1)]" />)}</div>}
+            {loading && playlists.length === 0 && <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">{Array.from({ length: 4 }, (_, index) => <div key={index} className="h-28 animate-pulse rounded-2xl bg-[var(--app-surface-1)]" />)}</div>}
             {!loading && !error && playlists.length === 0 && <div className="rounded-2xl border border-dashed border-[var(--app-border)] px-5 py-12 text-center"><ListMusic size={24} className="mx-auto mb-3 text-[var(--app-text-muted)]" /><p className="text-sm font-medium">Sua biblioteca está vazia</p><p className="mt-1 text-xs text-[var(--app-text-muted)]">Crie uma playlist para guardar suas músicas.</p></div>}
         </MusicLayout>
     )

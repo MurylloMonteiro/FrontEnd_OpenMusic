@@ -23,6 +23,10 @@ export interface AudioStream {
 export interface ApiPlaylist {
     id: number
     name: string
+    isPrivate?: boolean
+    genere?: string
+    thumbnail?: string
+    nameUserCreate?: string
 }
 
 /** Registro de música armazenado em uma playlist na API OpenMusic. */
@@ -98,8 +102,18 @@ async function responseError(response: Response, fallback: string): Promise<Erro
     try {
         const payload: unknown = await response.json()
         if (payload && typeof payload === "object") {
-            const body = payload as { error?: { code?: unknown } }
+            const body = payload as { error?: { code?: unknown; fields?: unknown } }
             const code = body.error?.code
+            if (code === "VALIDATION_ERROR" && Array.isArray(body.error?.fields)) {
+                const fields = body.error.fields.flatMap(item => {
+                    if (!item || typeof item !== "object") return []
+                    const field = (item as { field?: unknown }).field
+                    if (typeof field !== "string" || !field) return []
+                    const labels: Record<string, string> = { name: "nome da playlist", playlist_id: "playlist" }
+                    return [labels[field] ?? field]
+                })
+                if (fields.length) return new Error(`Confira o campo ${fields.join(", ")}.`)
+            }
             if (typeof code === "string" && SAFE_ERROR_MESSAGES[code]) return new Error(SAFE_ERROR_MESSAGES[code])
         }
     } catch {
@@ -155,6 +169,11 @@ async function post<T>(path: string, body: unknown): Promise<T> {
     } catch {
         throw new Error("O serviço retornou uma resposta inválida. Tente novamente.")
     }
+}
+
+async function put<T>(path: string, body: unknown): Promise<T> {
+    const response = await apiFetch(path, { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) }, "Não foi possível atualizar a playlist. Tente novamente.")
+    try { return (await response.json()) as T } catch { throw new Error("O serviço retornou uma resposta inválida. Tente novamente.") }
 }
 
 /** Extrai uma lista de objetos planos de diferentes formatos de resposta da API. */
@@ -253,6 +272,16 @@ export async function getPlaylists(): Promise<ApiPlaylist[]> {
 /** Lista as músicas pertencentes a uma playlist específica. */
 export async function getPlaylistMusics(playlistId: number): Promise<ApiMusic[]> {
     return get<ApiMusic[]>(`/playlist/${playlistId}/music`)
+}
+
+/** Atualiza o nome de uma playlist existente. */
+export async function updatePlaylist(playlistId: number, playlist: Omit<ApiPlaylist, "id">): Promise<ApiPlaylist> {
+    return put<ApiPlaylist>(`/playlist/${playlistId}`, playlist)
+}
+
+/** Exclui uma playlist existente no servidor. */
+export async function deletePlaylist(playlistId: number): Promise<void> {
+    await apiFetch(`/playlist/${playlistId}`, { method: "DELETE" }, "Não foi possível excluir a playlist. Tente novamente.")
 }
 
 /** Remove uma música de uma playlist no servidor. */
