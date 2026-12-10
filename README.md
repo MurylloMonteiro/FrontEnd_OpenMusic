@@ -108,6 +108,8 @@ OpenMusicAPP/
 
 ## Deploy
 
+O APK Android disponível na página **Baixar** é servido em `OpenMusicAPP/public/downloads/openmusic.apk` e publicado junto com o frontend em `/downloads/openmusic.apk`. Para atualizar o download, gere uma versão Android e substitua esse arquivo. O APK atual é de depuração; para distribuição pública, gere e assine uma versão de release.
+
 O workflow `.github/workflows/deploy.yml` compila a aplicação quando há push na branch `main` ou quando iniciado manualmente em **Actions**. Ele usa um runner self-hosted `Linux`/`X64`, Node.js 22 e publica `OpenMusicAPP/dist/` via SSH e `rsync`.
 
 O usuário remoto precisa criar e gravar em `SERVER_DIR`. O comando `rsync --delete` remove arquivos que já existam no diretório de destino e não façam parte da nova compilação. Sirva o conteúdo desse diretório como site estático e configure o domínio/proxy para encaminhar as chamadas de API e do Ollama corretamente.

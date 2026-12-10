@@ -2,7 +2,7 @@ import type { CapacitorConfig } from '@capacitor/cli';
 
 const config: CapacitorConfig = {
   appId: 'com.openmusic.online',
-  appName: 'Open music',
+  appName: 'OpenMusic',
   webDir: 'dist'
 };
 

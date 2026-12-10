@@ -13,6 +13,7 @@ import PlaylistPage from "@/pages/playlists/playlist-page"
 import PlayerPage from "@/pages/player/player-page"
 import ProfilePage from "@/pages/profile/profile-page"
 import ManagePage from "@/pages/manage/manage"
+import DownloadPage from "@/pages/download/download-page"
 
 const THEME_STORAGE_KEY = "openmusic:theme"
 
@@ -56,6 +57,7 @@ function App() {
                 <Route path="/radio/player" element={<RadioPlayerPage />} />
                 <Route path="/player" element={<PlayerPage />} />
                 <Route path="/settings" element={<SettingsPage theme={theme} onThemeChange={setAppTheme} />} />
+                <Route path="/download" element={<DownloadPage />} />
 
                 <Route path="/library" element={<RequireAuth><LibraryPage /></RequireAuth>} />
                 <Route path="/playlist/:id" element={<RequireAuth><PlaylistPage /></RequireAuth>} />
