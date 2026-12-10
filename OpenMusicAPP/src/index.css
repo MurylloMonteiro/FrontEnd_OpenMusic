@@ -229,3 +229,7 @@
         transition-duration: 0.01ms !important;
     }
 }
+@keyframes player-title-slide {
+    from { transform: translateX(0); }
+    to { transform: translateX(calc(-1 * var(--title-slide-distance, 0px))); }
+}

@@ -14,22 +14,12 @@ function readStoredStation(): RadioStation | null {
     }
 }
 
-function readStoredVolume(): number {
-    try {
-        const value = Number(localStorage.getItem("openmusic:volume"))
-        return Number.isFinite(value) && value >= 0 && value <= 1 ? value : 0.8
-    } catch {
-        return 0.8
-    }
-}
-
-/** Player dedicado à reprodução ao vivo de estações de rádio, com controle de volume. */
+/** Player dedicado à reprodução ao vivo de estações de rádio. */
 export function RadioPlayerPage() {
     const navigate = useNavigate()
     const [station] = useState<RadioStation | null>(readStoredStation)
     const [streamUrl] = useState(() => sessionStorage.getItem(currentRadioStreamKey) ?? "")
     const [playing, setPlaying] = useState(() => sharedAudio()?.paused === false)
-    const [volume, setVolume] = useState(readStoredVolume)
     const [status, setStatus] = useState(() => (sharedAudio() ? "" : "Player de áudio indisponível."))
 
     useEffect(() => {
@@ -74,17 +64,6 @@ export function RadioPlayerPage() {
             audio.removeEventListener("error", onError)
         }
     }, [navigate, station, streamUrl])
-
-    useEffect(() => {
-        const audio = sharedAudio()
-        if (!audio) return
-        audio.volume = volume
-        try {
-            localStorage.setItem("openmusic:volume", String(volume))
-        } catch {
-            // Keep the current playback volume for this session.
-        }
-    }, [volume])
 
     async function togglePlayback() {
         const audio = sharedAudio()
@@ -160,23 +139,6 @@ export function RadioPlayerPage() {
                                     <Play size={25} fill="currentColor" className="translate-x-0.5" />
                                 )}
                             </button>
-                        </div>
-
-                        <div className="mt-7 flex min-w-0 items-center gap-3">
-                            <span className="text-[10px] text-zinc-500">Volume</span>
-                            <input
-                                aria-label="Volume da rádio"
-                                type="range"
-                                min={0}
-                                max={1}
-                                step={0.01}
-                                value={volume}
-                                onChange={event => setVolume(Number(event.target.value))}
-                                className="h-1.5 min-w-0 flex-1 cursor-pointer accent-orange-500"
-                            />
-                            <span className="w-8 text-right text-[10px] tabular-nums text-zinc-500">
-                                {Math.round(volume * 100)}%
-                            </span>
                         </div>
 
                         {status && (

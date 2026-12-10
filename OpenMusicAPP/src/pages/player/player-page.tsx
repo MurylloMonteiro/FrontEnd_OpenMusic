@@ -29,15 +29,6 @@ function readStoredTrack(): MusicResult | null {
     }
 }
 
-function readSavedVolume(): number {
-    try {
-        const saved = Number(localStorage.getItem("openmusic:volume"))
-        return Number.isFinite(saved) && saved >= 0 && saved <= 1 ? saved : 1
-    } catch {
-        return 1
-    }
-}
-
 function readStoredStreamUrl(): string {
     try {
         const raw = sessionStorage.getItem(playbackStreamKey)
@@ -79,7 +70,6 @@ export function PlayerPage() {
     const [queueOpen, setQueueOpen] = useState(false)
     const [shuffle, setShuffle] = useState(false)
     const [repeat, setRepeat] = useState(false)
-    const [volume] = useState(readSavedVolume)
     const lastPositionSavedAt = useRef(0)
     const isRestoringPosition = useRef(false)
     const originalQueue = useRef<{ tracks: MusicResult[]; index: number } | null>(null)
@@ -96,6 +86,25 @@ export function PlayerPage() {
     const [addingToPlaylist, setAddingToPlaylist] = useState(false)
     const [playlistMessage, setPlaylistMessage] = useState("")
     const [playlistError, setPlaylistError] = useState("")
+    const title = current?.title ?? "Selecione uma música"
+    const artist = current?.artist ?? ""
+    const cover = current?.cover ?? ""
+    const titleViewportRef = useRef<HTMLDivElement>(null)
+    const titleTextRef = useRef<HTMLSpanElement>(null)
+    const [titleAnimationDuration, setTitleAnimationDuration] = useState(0)
+
+    useEffect(() => {
+        const viewport = titleViewportRef.current
+        const text = titleTextRef.current
+        if (!viewport || !text) return
+        setTitleAnimationDuration(0)
+        const overflow = Math.max(0, text.scrollWidth - viewport.clientWidth)
+        if (!overflow) return
+        const timer = window.setTimeout(() => {
+            setTitleAnimationDuration(Math.max(12000, overflow * 70))
+        }, 5000)
+        return () => window.clearTimeout(timer)
+    }, [current?.id, current?.title, title])
 
     useEffect(() => {
         const syncTrack = () => {
@@ -174,14 +183,8 @@ export function PlayerPage() {
     useEffect(() => {
         const audio = sharedAudio()
         if (!audio) return
-        audio.volume = volume
         audio.loop = repeat
-        try {
-            localStorage.setItem("openmusic:volume", String(volume))
-        } catch {
-            // Volume remains available for the current session.
-        }
-    }, [volume, repeat])
+    }, [repeat])
 
     useEffect(() => {
         const audio = sharedAudio()
@@ -395,9 +398,6 @@ export function PlayerPage() {
         void audio.play().catch(() => setAudioStatus("Áudio carregado. Toque em reproduzir para iniciar."))
     }
 
-    const title = current?.title ?? "Selecione uma música"
-    const artist = current?.artist ?? ""
-    const cover = current?.cover ?? ""
     const progress = duration ? Math.min((currentTime / duration) * 100, 100) : 0
     const hasPrevious = Boolean(queue && queue.index > 0)
     const hasNext = Boolean(queue && queue.index < queue.tracks.length - 1)
@@ -405,7 +405,7 @@ export function PlayerPage() {
     return (
         <MusicLayout>
             <div
-                className="mx-auto flex min-h-[calc(100dvh-2rem)] w-full min-w-0 max-w-6xl flex-col justify-[safe_center] px-1 py-2 sm:px-5 lg:px-10"
+                className="mx-auto flex min-h-[calc(100dvh-2rem)] w-full min-w-0 max-w-6xl flex-col justify-[safe_center] bg-[var(--app-bg)] px-1 py-2 text-[var(--app-text)] sm:px-5 lg:px-10"
             >
                 <div className="flex shrink-0 flex-col items-center border-b border-[var(--app-border)] pb-2">
                     <div
@@ -454,13 +454,15 @@ export function PlayerPage() {
                     </div>
 
                     <div className="mx-auto w-full min-w-0 max-w-xl">
-                        <div className="mb-4 flex min-w-0 items-center justify-between gap-2 sm:gap-4 xl:mb-8">
-                            <div className="min-w-0">
-                                <h1 className="truncate text-2xl font-semibold tracking-tight text-[var(--app-text)] sm:text-3xl">{title}</h1>
-                                <p className="mt-2 truncate text-base text-[var(--app-text-muted)]">{artist}</p>
+                        <div className="mb-4 min-w-0 xl:mb-8">
+                            <div ref={titleViewportRef} className="mx-3 overflow-hidden whitespace-nowrap sm:mx-4">
+                                <h1 className="text-2xl font-semibold tracking-tight text-[var(--app-text)] sm:text-3xl">
+                                    <span ref={titleTextRef} className="inline-block" style={{ "--title-slide-distance": `${Math.max(0, (titleTextRef.current?.scrollWidth ?? 0) - (titleViewportRef.current?.clientWidth ?? 0))}px`, animation: titleAnimationDuration ? `player-title-slide ${titleAnimationDuration}ms ease-in-out 5s infinite alternate` : undefined } as React.CSSProperties}>{title}</span>
+                                </h1>
                             </div>
-
-                            <div className="flex shrink-0 items-center gap-2">
+                            <div className="mt-2 flex min-w-0 items-center justify-between gap-3 px-3 sm:px-4">
+                                <p className="min-w-0 truncate text-base text-[var(--app-text-muted)]">{artist}</p>
+                                <div className="flex shrink-0 items-center gap-2">
                                 <button
                                     onClick={() => void openPlaylistDialog()}
                                     disabled={!current}
@@ -483,6 +485,7 @@ export function PlayerPage() {
                                 >
                                     <Heart size={19} fill={isFavorite ? "currentColor" : "none"} />
                                 </button>
+                                </div>
                             </div>
                         </div>
 
