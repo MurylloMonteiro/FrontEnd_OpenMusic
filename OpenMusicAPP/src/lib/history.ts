@@ -22,7 +22,7 @@ export function clearHistoryUser(): void {
 /** Lê o identificador de armazenamento da conta ativa, ou null quando não há login. */
 function getHistoryPrefix(): string | null {
     const email = localStorage.getItem(ACTIVE_HISTORY_USER_KEY)
-    return email ? `openmusic:history:${encodeURIComponent(email)}:` : null
+    return email ? `openmusic:history:${encodeURIComponent(email)}:` : "openmusic:history:guest:"
 }
 
 /** Lê um item de histórico isolado por conta. */
