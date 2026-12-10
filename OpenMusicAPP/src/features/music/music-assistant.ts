@@ -147,16 +147,23 @@ export async function askMusicAssistant(input: {
             }),
         })
     } catch {
-        throw new Error("Não foi possível responder agora. Tente novamente.")
+        throw new Error("Não consegui conectar ao assistente musical. Verifique sua conexão e tente enviar a mensagem novamente.")
     }
 
     if (!response.ok) {
-        throw new Error("Não foi possível responder agora. Tente novamente.")
+        if (response.status === 429) throw new Error("O assistente está recebendo muitas mensagens. Aguarde um pouco e tente novamente.")
+        if (response.status >= 500) throw new Error("O serviço do assistente está temporariamente indisponível. Tente novamente mais tarde.")
+        throw new Error(`O serviço do assistente recusou a solicitação (HTTP ${response.status}). Tente reformular a mensagem.`)
     }
 
-    const payload: unknown = await response.json()
+    let payload: unknown
+    try {
+        payload = await response.json()
+    } catch {
+        throw new Error("O assistente retornou uma resposta ilegível. Tente enviar sua mensagem novamente.")
+    }
     if (!payload || typeof payload !== "object") {
-        throw new Error("Não foi possível responder agora. Tente novamente.")
+        throw new Error("O assistente retornou uma resposta vazia ou inválida. Tente enviar sua mensagem novamente.")
     }
 
     const choices = (payload as Record<string, unknown>).choices
@@ -164,7 +171,7 @@ export async function askMusicAssistant(input: {
     const message = first && typeof first === "object" ? (first as Record<string, unknown>).message : null
     const content = message && typeof message === "object" ? (message as Record<string, unknown>).content : null
     if (typeof content !== "string") {
-        throw new Error("Não foi possível responder agora. Tente novamente.")
+        throw new Error("O assistente não conseguiu montar uma resposta válida. Reformule a mensagem e tente novamente.")
     }
 
     return parseAssistantResult(parseJson(content))
